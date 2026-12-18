@@ -26,7 +26,7 @@ NTP client - time synchronization with configurable servers.
 
 HTTP client - retrieve data from external servers.
 
-HTTPS client – secure HTTP client using the Arduino WolfSSL library (ensure that .../libraries/wolfssl/src/user_settings.h is configured correctly for your board). TLS encryption is supported, but certificate/key verification is currently not implemented.
+HTTPS client - secure HTTP client using the Arduino WolfSSL library (ensure that .../libraries/wolfssl/src/user_settings.h is configured correctly for your board). TLS encryption is supported, but certificate/key verification is currently not implemented.
 SMTP client - send emails directly from the ESP32.
 
 Easy integration - drop-in components with minimal setup and clear separation of concerns.
