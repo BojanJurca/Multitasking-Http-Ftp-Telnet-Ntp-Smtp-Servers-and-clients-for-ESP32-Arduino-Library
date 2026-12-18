@@ -5,13 +5,13 @@
     This file is part of Multitasking Esp32 HTTP FTP Telnet servers for Arduino project: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    May 22, 2026, Bojan Jurca
+    Oct 23, 2026, Bojan
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │

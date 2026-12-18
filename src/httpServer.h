@@ -5,13 +5,13 @@
     This file is part of Multitasking Esp32 HTTP FTP Telnet servers for Arduino project: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    Oct 10, 2026, Bojan Jurca
+    Nov 23, 2026, Bojan Jurca
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -64,7 +64,7 @@ Edit/view: https://cascii.app/e83d5
 
     #include "tcpServer.h"
     #include "dmesg.hpp"
-    #include <Cstring.hpp>
+    #include <Cstring.h>
     #include <sha/sha_parallel_engine.h>
     #include <mbedtls/base64.h>
     #include <mbedtls/md.h>
@@ -72,7 +72,7 @@ Edit/view: https://cascii.app/e83d5
 
     // ----- TUNING PARAMETERS -----
 
-    #define HTTP_CONNECTION_STACK_SIZE (5 * 1024 + 512)
+    #define HTTP_CONNECTION_STACK_SIZE (6 * 1024)
     #define HTTP_BUFFER_SIZE 1440 // optimal TCP payload: MTU = 1500 bytes, TCP header = 20 bytes, IPv6 header = 40 bytes: 1500 - 20 - 40 = 1440
     #define HTTP_CONNECTION_TIME_OUT 3
     #define HTTP_REPLY_STATUS_MAX_LENGTH 32
@@ -122,9 +122,9 @@ Edit/view: https://cascii.app/e83d5
                     static UBaseType_t __lastHighWaterMark__;
 
                     // HTTP connection related variables
-                    Cstring<HTTP_BUFFER_SIZE> __httpRequestAndReplyBuffer__; // empty by default
-                    Cstring<HTTP_REPLY_STATUS_MAX_LENGTH> __httpReplyStatus__ = "200 OK"; // by default
-                    Cstring<HTTP_REPLY_HEADER_MAX_LENGTH> __httpReplyHeader__; // empty by default
+                    lstd::Cstring<HTTP_BUFFER_SIZE> __httpRequestAndReplyBuffer__; // empty by default
+                    lstd::Cstring<HTTP_REPLY_STATUS_MAX_LENGTH> __httpReplyStatus__ = "200 OK"; // by default
+                    lstd::Cstring<HTTP_REPLY_HEADER_MAX_LENGTH> __httpReplyHeader__; // empty by default
 
                     // WebSocket related variables
                     byte *__recvFrameBuffer__ = NULL;
@@ -163,11 +163,11 @@ Edit/view: https://cascii.app/e83d5
 
                     // HTTP helpers
                     char *getHttpRequest ();
-                    Cstring<300> getHttpRequestHeaderField (const char *fieldName);
-                    Cstring<300> getHttpRequestCookie (const char *cookieName);
+                    lstd::Cstring<300> getHttpRequestHeaderField (const char *fieldName);
+                    lstd::Cstring<300> getHttpRequestCookie (const char *cookieName);
                     void setHttpReplyStatus (const char *status);
-                    void setHttpReplyHeaderField (Cstring<300> fieldName, Cstring<300> fieldValue);
-                    void setHttpReplyCookie (Cstring<300> cookieName, Cstring<300> cookieValue, time_t expires = 0, Cstring<300> path = "/", bool secure = false, bool httpOnly = false, const char *sameSite = "Lax");
+                    void setHttpReplyHeaderField (lstd::Cstring<300> fieldName, lstd::Cstring<300> fieldValue);
+                    void setHttpReplyCookie (lstd::Cstring<300> cookieName, lstd::Cstring<300> cookieValue, time_t expires = 0, lstd::Cstring<300> path = "/", bool secure = false, bool httpOnly = false, const char *sameSite = "Lax");
 
                     // implement entire tcpConnection_t interface (except recv... and send... which are specific for webSocket_t) through __transport__ pointer
                     operator bool () { return __transport__; }
@@ -244,7 +244,7 @@ Edit/view: https://cascii.app/e83d5
                                         tsfs.mkdir ("/var/www");
                                         tsfs.mkdir ("/var/www/html");
                                         if (!tsfs.isDirectory ("/var/www/html"))
-                                            cout << ( dmesgQueue << "[httpServer] " "can't create /var/www/html" );
+                                            lstd::cout << ( dmesgQueue << "[httpServer.h," << __LINE__ << "] " "can't create /var/www/html" );
                                     }
                                     if (!tsfs.isFile ("/var/www/html/index.html")) {
                                         threadSafeFS::File f = tsfs.open ("/var/www/html/index.html", "w");
@@ -290,7 +290,7 @@ Edit/view: https://cascii.app/e83d5
                         fileSystem.mkdir ("/var/www");
                         fileSystem.mkdir ("/var/www/html");
                         if (!fileSystem.isDirectory ("/var/www/html"))
-                            cout << ( dmesgQueue << "[httpServer] " "can't create /var/www/html" );
+                            lstd::cout << ( dmesgQueue << "[httpServer.h," << __LINE__ << "] " "can't create /var/www/html" );
                     }
                     if (!fileSystem.isFile ("/var/www/html/index.html")) {
                         threadSafeFS::File f = fileSystem.open ("/var/www/html/index.html", "w");
@@ -347,10 +347,10 @@ Edit/view: https://cascii.app/e83d5
                     if (p) {
                         *p = 0;
                         // get file name from HTTP request
-                        Cstring<300>fileName = *(__httpRequestAndReplyBuffer__.c_str () + 4) == '/' ? (__httpRequestAndReplyBuffer__.c_str () + 5) : (__httpRequestAndReplyBuffer__.c_str () + 4);
+                        lstd::Cstring<300>fileName = *(__httpRequestAndReplyBuffer__.c_str () + 4) == '/' ? (__httpRequestAndReplyBuffer__.c_str () + 5) : (__httpRequestAndReplyBuffer__.c_str () + 4);
                         int q = fileName.indexOf ("?"); if (q >= 0) fileName [q] = 0;
                         if (fileName == "") fileName = "index.html";
-                        fileName = Cstring<300>("/var/www/html/") + fileName.c_str ();
+                        fileName = lstd::Cstring<300>("/var/www/html/") + fileName.c_str ();
 
                         // if Content-type was not provided in __httpRequestHandlerCallback__ try guessing what it is
                         if (!strstr (__httpReplyHeader__.c_str (), "Content-Type")) { 
@@ -405,7 +405,7 @@ Edit/view: https://cascii.app/e83d5
                         if (f && !f.isDirectory ()) {                               
                             if (__httpReplyHeader__.errorFlags ()) {
                                 f.close ();
-                                cout << ( dmesgQueue << "[httpConn] " "reply header buffer too small" );
+                                lstd::cout << ( dmesgQueue << "[httpServer.h," << __LINE__ << "] " "HTTP reply header buffer too small" );
                                 __transport__->sendString (reply507);
                                 return true;
                             }
@@ -436,9 +436,9 @@ Edit/view: https://cascii.app/e83d5
                             int bytesReadThisTime = f.read ((uint8_t *) &__httpRequestAndReplyBuffer__ [httpReplyHeaderLen], bytesToReadThisTime);
 
                             __httpRequestAndReplyBuffer__ [HTTP_BUFFER_SIZE] = 0;
-                            if (__transport__->sendBlock (__httpRequestAndReplyBuffer__, httpReplyHeaderLen + bytesReadThisTime) <= 0) {
+                            if (__transport__->sendBlock (__httpRequestAndReplyBuffer__.c_str(), httpReplyHeaderLen + bytesReadThisTime) <= 0) {
                                 f.close ();
-                                cout << ( dmesgQueue << "[httpConn] " "send failed" );
+                                lstd::cout << ( dmesgQueue << "[httpServer.h," << __LINE__ << "] " "send failed" );
                                 return true;
                             }
                     
@@ -450,13 +450,14 @@ Edit/view: https://cascii.app/e83d5
                                 delay (10); // WiFi STAtion sometimes disconnects at heavy load - maybe giving it some time would make things better? 
                                 if (!bytesReadThisTime) {
                                     f.close ();
-                                    cout << ( dmesgQueue << "[httpConn] " "can't read " << fileName );
+                                    lstd::cout << ( dmesgQueue << "[httpServer.h," << __LINE__ << "] " "can't read " << fileName );
                                     return true;
                                 }
                 
-                                if (__transport__->sendBlock (__httpRequestAndReplyBuffer__, bytesReadThisTime) <= 0) {
+                                if (__transport__->sendBlock (__httpRequestAndReplyBuffer__.c_str(), bytesReadThisTime) <= 0) {
                                     f.close ();
-                                    cout << ( dmesgQueue << "[httpConn] " "can't send " << fileName );
+                                    // lstd::cout << ( dmesgQueue << "[httpServer.h," << __LINE__ << "] " "send error " << __transport__->errNo() << ", " << __transport__->errText() );
+                                    lstd::cout << "[httpServer.h," << __LINE__ << "] " "send error " << __transport__->errNo() << ", " << __transport__->errText() << lstd::endl;
                                     return true;
                                 }
                                 bytesSent += bytesReadThisTime; // already sent

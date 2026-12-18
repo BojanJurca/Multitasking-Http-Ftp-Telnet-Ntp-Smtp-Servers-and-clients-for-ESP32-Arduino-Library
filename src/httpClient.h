@@ -10,8 +10,8 @@
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -63,7 +63,7 @@ Edit/view: https://cascii.app/e83d5
 
     #include <WiFi.h>
     #include "tcpConnection.h"
-    #include <Cstring.hpp>      // include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
+    #include <Cstring.h>
 
 
     // ----- TUNNING PARAMETERS -----
@@ -92,7 +92,7 @@ Edit/view: https://cascii.app/e83d5
                 if (*httpClient.errText ())
                     return httpClient.errText ();
 
-                httpClient.setIdleTimeout (HTTP_REPLY_TIME_OUT);
+                httpClient.setIdleTimeout (timeOut);
 
                 // 1. send HTTP request
                 Cstring<300> httpRequest;
@@ -105,7 +105,7 @@ Edit/view: https://cascii.app/e83d5
                 if (httpRequest.errorFlags ())
                     return "HTTP request too long";
 
-                switch (httpClient.sendString (httpRequest)) {
+                switch (httpClient.sendString (httpRequest.c_str())) {
                     case -1:  return strerror (errno);
                     case 0:   return "connection closed by peer";
                     default:  break; // OK
@@ -120,13 +120,22 @@ Edit/view: https://cascii.app/e83d5
                     receivedThisTime = httpClient.recv (buffer, HTTP_REPLY_BUFFER_SIZE - 1);
                     switch (receivedThisTime) {
                         case -1:    // error
-                                    if (errno == 128) // ENOTSOCK (or the client closed the connection)
-                                        if (httpReply != "")
-                                            return "Content-Length mismatch"; // we could have got HTTP reply but the Content-Length is not reported correctly
+                                    if (errno == 128) { // ENOTSOCK (or the client closed the connection)
+                                        if (httpReply != "") {
+                                            if (strstr (httpReply.c_str (), "\nContent-Length:") == nullptr) //  HTTP/1.0
+                                                return ""; // success
+                                            else 
+                                                return "Content-Length mismatch";
+                                        }
+                                    }
                                     return strerror (errno);
                         case 0:     // connection closed by peer
-                                    if (httpReply != "")
-                                        return "Content-Length mismatch"; // we could have got HTTP reply but the Content-Length is not reported correctly
+                                    if (httpReply != "") {
+                                        if (strstr (httpReply.c_str (), "\nContent-Length:") == nullptr) //  HTTP/1.0
+                                            return ""; // success
+                                        else 
+                                            return "Content-Length mismatch";
+                                    }
                                     return "connection closed by peer";
                         default:      // block arrived
                                         buffer [receivedThisTime] = 0;
@@ -134,7 +143,7 @@ Edit/view: https://cascii.app/e83d5
                                             return "Out of memory, cannot cache the server reply";
 
                                         // check if HTTP reply is complete
-                                        char *p = strstr (httpReply.c_str (), "\nContent-Length:");
+                                        const char *p = strstr (httpReply.c_str (), "\nContent-Length:");
                                         if (p) {
                                             p += 16;
                                             unsigned int contentLength;
@@ -156,7 +165,7 @@ Edit/view: https://cascii.app/e83d5
     [[deprecated("Use static const char *httpClient_t ().httpRequest (String& httpReply, const char *httpsServer, int httpsPort, const char *httpsAddress, const char *httpsMethod, unsigned long timeOut)")]]
     inline String httpRequest (const char *httpServer, int httpPort = 80, const char *httpAddress = "/", const char *httpMethod = "GET", unsigned long timeOut = HTTP_REPLY_TIME_OUT) {
         String httpReply;
-        const char *retVal = httpClient_t ().httpRequest (httpReply, httpServer, httpPort, httpAddress, httpMethod);
+        const char *retVal = httpClient_t ().httpRequest (httpReply, httpServer, httpPort, httpAddress, httpMethod, timeOut);
         if (*retVal) // error
                 return (retVal);
         return httpReply;

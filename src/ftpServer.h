@@ -5,13 +5,13 @@
     This file is part of Multitasking Esp32 HTTP FTP Telnet servers for Arduino project: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    Aug 12, 2026, Bojan Jurca
+    Nov 26, 2026, Bojan Jurca
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -63,7 +63,7 @@ Edit/view: https://cascii.app/e83d5
 
 
     #include "tcpServer.h"
-    #include <Cstring.hpp>      // include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
+    #include <Cstring.h>      // include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
     #include <FS.h>
     #include <threadSafeFS.h>
 
@@ -92,27 +92,27 @@ Edit/view: https://cascii.app/e83d5
             private:
 
                 threadSafeFS::FS& __fileSystem__;
-                Cstring<255> (*__getUserHomeDirectory__) (const Cstring<64>& userName, const Cstring<64>& password) = NULL;
+                lstd::Cstring<255> (*__getUserHomeDirectory__) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password) = NULL;
 
                 // FTP session related variables
                 char __cmdLine__ [FTP_CMDLINE_BUFFER_SIZE];
 
-                Cstring<64>  __userName__;
-                Cstring<255> __homeDirectory__;
-                Cstring<255> __workingDirectory__;
+                lstd::Cstring<64>  __userName__;
+                lstd::Cstring<255> __homeDirectory__;
+                lstd::Cstring<255> __workingDirectory__;
 
                 static UBaseType_t __lastHighWaterMark__;
 
                 //tcpConnection_t  *__activeDataClient__  = NULL;
                 tcpConnection_t  *__dataConnection__    = NULL;
 
-                Cstring<255> __rnfrPath__;
+                lstd::Cstring<255> __rnfrPath__;
                 char __rnfrIs__; // 'f' or 'd'
 
             public:
 
                 ftpControlConnection_t (threadSafeFS::FS& fileSystem,
-                                        Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+                                        lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                                         int connectionSocket,
                                         char *clientIP,
                                         char *serverIP);
@@ -120,9 +120,9 @@ Edit/view: https://cascii.app/e83d5
                 ~ftpControlConnection_t ();
 
                 // FTP session related variables
-                inline char *getUserName () __attribute__((always_inline)) { return __userName__; }
-                inline char *getHomeDirectory () __attribute__((always_inline)) { return __homeDirectory__; }
-                inline char *getWorkingDirectory () __attribute__((always_inline)) { return __workingDirectory__; }
+                inline char *getUserName () __attribute__((always_inline)) { return __userName__.c_str(); }
+                inline char *getHomeDirectory () __attribute__((always_inline)) { return __homeDirectory__.c_str(); }
+                inline char *getWorkingDirectory () __attribute__((always_inline)) { return __workingDirectory__.c_str(); }
 
             private:
 
@@ -130,16 +130,16 @@ Edit/view: https://cascii.app/e83d5
                 void __runConnectionTask__ ();
 
                 // command dispatcher
-                cstring __internalCommandHandler__ (int argc, char *argv []);
+                lstd::Cstring<300> __internalCommandHandler__ (int argc, char *argv []);
 
                 // user/session commands
-                Cstring<300>   __USER__ (char *userName);
-                Cstring<300>   __PASS__ (char *password);
-                Cstring<300>   __CWD__ (char *directoryName);
-                Cstring<300>   __XPWD__ ();
+                lstd::Cstring<300>   __USER__ (char *userName);
+                lstd::Cstring<300>   __PASS__ (char *password);
+                lstd::Cstring<300>   __CWD__ (char *directoryName);
+                lstd::Cstring<300>   __XPWD__ ();
                 const char    *__XMKD__ (char *directoryName);
                 const char    *__XRMD__ (char *fileOrDirName);
-                Cstring<300>   __SIZE__ (char *fileName);
+                lstd::Cstring<300>   __SIZE__ (char *fileName);
 
                 // data connection management
                 void           __closeDataConnection__ ();
@@ -158,18 +158,18 @@ Edit/view: https://cascii.app/e83d5
         private:
 
             threadSafeFS::FS& __fileSystem__;
-            Cstring<255> (*__getUserHomeDirectory__) (const Cstring<64>& userName, const Cstring<64>& password) = NULL;
+            lstd::Cstring<255> (*__getUserHomeDirectory__) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password) = NULL;
 
         public:
 
             ftpServer_t (threadSafeFS::FS& fileSystem,
-                         Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password) = NULL,
+                         lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password) = NULL,
                          int serverPort = 21,
                          bool (*firewallCallback) (char *clientIP, char *serverIP) = NULL,
                          bool runListenerInItsOwnTask = true);
 
             #if TSFS_FS_COUNT == 1 // there is only one file system wrapped ...
-                ftpServer_t (Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password) = NULL,
+                ftpServer_t (lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password) = NULL,
                              int serverPort = 21,
                              bool (*firewallCallback) (char *clientIP, char *serverIP) = NULL,
                              bool runListenerInItsOwnTask = true);
@@ -185,7 +185,7 @@ Edit/view: https://cascii.app/e83d5
     // ----- ftpServer_t implementation -----
 
     #if TSFS_FS_COUNT == 1 // there is only one file system wrapped ...
-        ftpServer_t::ftpServer_t (Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+        ftpServer_t::ftpServer_t (lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                                   int serverPort,
                                   bool (*firewallCallback) (char *clientIP, char *serverIP),
                                   bool runListenerInItsOwnTask) : tcpServer_t (serverPort, firewallCallback, runListenerInItsOwnTask),

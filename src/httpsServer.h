@@ -62,6 +62,7 @@ Edit/view: https://cascii.app/e83d5
     #define __HTTPS_SERVER_H__
 
 
+    #include <ostream.h>
     #include "httpServer.h"
     #include "tlsConnection.h" // uses WolfSSL library
     
@@ -69,7 +70,7 @@ Edit/view: https://cascii.app/e83d5
 
     // ----- TUNING PARAMETERS -----
 
-    #define HTTPS_CONNECTION_STACK_SIZE (18 * 1024)
+    #define HTTPS_CONNECTION_STACK_SIZE (19 * 1024)
     #define HTTPS_CONNECTION_TIME_OUT 3
 
 
@@ -152,7 +153,7 @@ Edit/view: https://cascii.app/e83d5
                         fileSystem.mkdir ("/etc/ssl");
                         fileSystem.mkdir ("/etc/ssl/certs");
                         if (!fileSystem.isDirectory ("/etc/ssl/certs"))
-                            cout << ( dmesgQueue << "[httpsServer] " "can't create /etc/ssl/certs" );
+                            lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't create /etc/ssl/certs" );
                     }
 
                     if (!fileSystem.isFile ("/etc/ssl/certs/server-cert.der")) {
@@ -240,17 +241,16 @@ Edit/view: https://cascii.app/e83d5
                                 server_cert_der_len = f.size ();
                             } else {
                                 free (server_cert_der);
-                                cout << ( dmesgQueue << "[httpsServer] " "can't read /etc/ssl/certs/server-cert.der" );
+                                lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't read /etc/ssl/certs/server-cert.der" );
                                 return;
                             }
                         } else {
-                            dmesgQueue << "[httpsServer] " "out of memory, couldn't allocate " << f.size () << " bytes";
-                            cout << "[httpsServer] " "out of memory, couldn't allocate " << f.size () << " bytes" " [" << __FILE__ << ", " << __LINE__ << ", " << __func__ << "]\r\n";
+                            lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "out of memory, couldn't allocate " << f.size () << " bytes" );
                             return;
                         }
                         f.close ();
                     } else {
-                        cout << ( dmesgQueue << "[httpsServer] " "can't read /etc/ssl/certs/server-cert.der" );
+                        lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't read /etc/ssl/certs/server-cert.der" );
                         return;
                     }
 
@@ -266,24 +266,23 @@ Edit/view: https://cascii.app/e83d5
                             } else {
                                 free (server_cert_der);
                                 free (server_key_der);
-                                cout << ( dmesgQueue << "[httpsServer] " "can't read /etc/ssl/certs/server-key.der" );
+                                lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't read /etc/ssl/certs/server-key.der" );
                                 return;
                             }
                         } else {
                             free (server_cert_der);
-                            dmesgQueue << "[httpsServer] " "out of memory, couldn't allocate " << f.size () << " bytes";
-                            cout << "[httpsServer] " "out of memory, couldn't allocate " << f.size () << " bytes" " [" << __FILE__ << ", " << __LINE__ << ", " << __func__ << "]\r\n";
+                            lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "out of memory, couldn't allocate " << f.size () << " bytes" );
                             return;
                         }
                         f.close ();
                     } else {
                         free (server_cert_der);
-                        cout << ( dmesgQueue << "[httpsServer] " "can't read /etc/ssl/certs/server-key.der" );
+                        lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't read /etc/ssl/certs/server-key.der" );
                         return;
                     }
 
                     if (!__setup_SSL__ (server_cert_der, server_cert_der_len, server_key_der, server_key_der_len)) {
-                        cout << ( dmesgQueue << "[httpsServer] " "can't setup SSL" );
+                        lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't setup SSL" );
                     }
 
                     free (server_key_der);
@@ -335,6 +334,8 @@ Edit/view: https://cascii.app/e83d5
 
             // accept any connection, the client will get notified in __createConnectionInstance__
             inline tcpConnection_t *accept () __attribute__((always_inline)) { 
+                return tcpServer_t::accept (); 
+                /*
                 if (heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL) < HTTPS_CONNECTION_STACK_SIZE) { 
                     // There is not a memory block large enough evailable to start new task that would handle the new connection.
                     // If we ::accept () the connection now we would only have to report503 "HTTP/1.0 503 Service unavailable
@@ -344,6 +345,7 @@ Edit/view: https://cascii.app/e83d5
                 } else {
                     return tcpServer_t::accept (); 
                 }
+                */
             }
 
         private:
@@ -383,15 +385,15 @@ Edit/view: https://cascii.app/e83d5
         
 		method = wolfSSLv23_server_method ();
         if (method == NULL) {
-            cout << ( dmesgQueue << "[httpsServer] " "wolfSSLv23_server_method failed" );
+            lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "wolfSSLv23_server_method failed" );
             // tlsSystem.Cleanup (); // wolfSSL_Cleanup ();
             return false;
         }
 
         __ctx__ = wolfSSL_CTX_new (method);
         if (__ctx__ == NULL) {
-            dmesgQueue << "[httpsServer] " "wolfSSL_CTX_new failed";
-            Serial.printf ("[httpsServer] " "wolfSSL_CTX_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);
+            lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "wolfSSL_CTX_new failed" );
+            // Serial.printf ("[httpsServer] " "wolfSSL_CTX_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);
             // tlsSystem.Cleanup (); // wolfSSL_Cleanup ();
             return false;
         }                    
@@ -399,7 +401,7 @@ Edit/view: https://cascii.app/e83d5
         // Serial.println("Initializing certificates...");
         if (wolfSSL_CTX_use_certificate_buffer (__ctx__, server_cert_der, server_cert_der_len, CTX_CA_CERT_TYPE) != WOLFSSL_SUCCESS) {
 			int err = wolfSSL_get_error (NULL, 0); 
-			cout << ( dmesgQueue << "[httpsServer] " "wolfSSL_CTX_use_certificate_buffer failed: " << err ); // wolfSSL_ERR_reason_error_string (err) );
+			lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "wolfSSL_CTX_use_certificate_buffer failed: " << err ); // wolfSSL_ERR_reason_error_string (err) );
             // tlsSystem.Cleanup (); // wolfSSL_Cleanup ();
             return false;
         }
@@ -407,7 +409,7 @@ Edit/view: https://cascii.app/e83d5
         // Setup private server key
         if (wolfSSL_CTX_use_PrivateKey_buffer (__ctx__, server_key_der, server_key_der_len, CTX_SERVER_KEY_TYPE) != WOLFSSL_SUCCESS) {
 			int err = wolfSSL_get_error (NULL, 0); 
-			cout << ( dmesgQueue << "[httpsServer] " "wolfSSL_CTX_use_PrivateKey_buffer failed: " << err ); // wolfSSL_ERR_reason_error_string (err) );
+			lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "wolfSSL_CTX_use_PrivateKey_buffer failed: " << err ); // wolfSSL_ERR_reason_error_string (err) );
             // tlsSystem.Cleanup (); // wolfSSL_Cleanup ();
             return false;
         }
@@ -420,30 +422,42 @@ Edit/view: https://cascii.app/e83d5
 
 
     tcpConnection_t *httpsServer_t::__createConnectionInstance__ (int connectionSocket, char *clientIP, char *serverIP) {
-        tlsConnection_t *tlsConnection = new (std::nothrow) tlsConnection_t (connectionSocket, clientIP, serverIP, __ctx__);
-        if (!tlsConnection) {
-            dmesgQueue << "[httpsServer] " "can't create connection instance, out of memory";
-            cout << "[httpsServer] " "can't create connection instance, out of memory" " [" << __FILE__ << ", " << __LINE__ << ", " << __func__ << "]\r\n";
-            xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
-            close (connectionSocket); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
-            xSemaphoreGive (getLwIpMutex ());
-            return NULL;
+        tlsConnection_t *tlsConnection;
+        for (int i = 0; i < 5; i++) {
+            tlsConnection = new (std::nothrow) tlsConnection_t (connectionSocket, clientIP, serverIP, __ctx__);
+            if (tlsConnection) {
+                break; // OK
+            } else {
+                if (i == 4) { // stop trying
+                    lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't create connection instance, out of memory" );
+                    xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
+                        close (connectionSocket); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
+                    xSemaphoreGive (getLwIpMutex ());
+                    return NULL;
+                }
+                delay (50);
+            }
         }
 
         if (tlsConnection->errNo ()) {
-            cout << ( dmesgQueue << "[httpsServer] " "can't create connection instance, " << tlsConnection->errText () );
-            xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
-            close (connectionSocket); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
-            xSemaphoreGive (getLwIpMutex ());
+            lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't create connection instance, " << tlsConnection->errText () );
+            delete tlsConnection;
             return NULL;
         }
 
-        httpsConnection_t *httpsConnection = new (std::nothrow) httpsConnection_t (tlsConnection, __fileSystem__, __replyWithFileContentPtr__, __httpRequestHandlerCallback__, __wsRequestHandlerCallback__);
-        if (!httpsConnection) {
-            dmesgQueue << "[httpsServer] " "can't create connection instance, out of memory";
-            cout << "[httpsServer] " "can't create connection instance, out of memory" " [" << __FILE__ << ", " << __LINE__ << ", " << __func__ << "]\r\n";
-            delete (tlsConnection);
-            return NULL;
+        httpsConnection_t *httpsConnection;
+        for (int i = 0; i < 5; i++) {
+            httpsConnection = new (std::nothrow) httpsConnection_t (tlsConnection, __fileSystem__, __replyWithFileContentPtr__, __httpRequestHandlerCallback__, __wsRequestHandlerCallback__);
+            if (httpsConnection) { // OK
+                break;
+            } else {
+                if (i == 4) { // stop trying
+                    lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't create HTTPS connection instance, running tasks: " << uxTaskGetNumberOfTasks () << ", max free block: " << heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL) << " B" );
+                    delete (tlsConnection);
+                    return NULL;
+                }
+                delay (50);
+            }
         }
 
         tlsConnection->setIdleTimeout (HTTPS_CONNECTION_TIME_OUT);    
@@ -472,8 +486,8 @@ Edit/view: https://cascii.app/e83d5
                                                             }
                                     , "httpsConn", HTTPS_CONNECTION_STACK_SIZE, httpsConnection, (tskIDLE_PRIORITY + 1), NULL)) {
 
-            dmesgQueue << "[httpsServer] " "can't create connection task, out of memory";
-            cout << "[httpsServer] " "can't create connection task, out of memory" " [" << __FILE__ << ", " << __LINE__ << ", " << __func__ << "]\r\n";
+            // lstd::cout << ( dmesgQueue << "[httpsServer.h," << __LINE__ << "] " "can't create connection task, running tasks: " << uxTaskGetNumberOfTasks () << ", max free block: " << heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL) << " B" );
+            lstd::cout << "[httpsServer.h," << __LINE__ << "] " "can't create connection task, running tasks: " << uxTaskGetNumberOfTasks () << ", max free block: " << heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL) << " B\n";
 
             delete (httpsConnection); // (httpsConnection will delete tcpConnection itself) normally tcpConnection would do this but if it is not running we have to do it here
             return NULL;

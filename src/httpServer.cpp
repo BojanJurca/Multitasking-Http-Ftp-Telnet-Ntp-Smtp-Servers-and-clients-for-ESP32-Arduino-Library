@@ -5,13 +5,13 @@
     This file is part of Multitasking Esp32 HTTP FTP Telnet servers for Arduino project: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    Sep 9, 2026, Bojan Jurca
+    Nov 23, 2026, Bojan Jurca
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -87,20 +87,20 @@ httpServer_t::webSocket_t::~webSocket_t () {
         free (__recvFrameBuffer__);              
     }
 
-    delete (__transport__);
+    delete __transport__;
 }
 
 char *httpServer_t::webSocket_t::getHttpRequest () {
     return __httpRequestAndReplyBuffer__.c_str ();
 }
 
-Cstring<300> httpServer_t::webSocket_t::getHttpRequestHeaderField (const char *fieldName) {
-    char *p = strstr (__httpRequestAndReplyBuffer__, fieldName);
-    if (p && p != __httpRequestAndReplyBuffer__ && *(p - 1) == '\n' && *(p + strlen (fieldName)) == ':') { // p points to fieldName in HTTP request
+lstd::Cstring<300> httpServer_t::webSocket_t::getHttpRequestHeaderField (const char *fieldName) {
+    char *p = strstr (__httpRequestAndReplyBuffer__.c_str(), fieldName);
+    if (p && p != __httpRequestAndReplyBuffer__.c_str() && *(p - 1) == '\n' && *(p + strlen (fieldName)) == ':') { // p points to fieldName in HTTP request
         p += strlen (fieldName) + 1; 
         while (*p == ' ') 
             p++; // p points to field value in HTTP request
-        Cstring<300> s; 
+        lstd::Cstring<300> s; 
         while (*p >= ' ') 
             s += *(p ++);
         return s;
@@ -108,13 +108,13 @@ Cstring<300> httpServer_t::webSocket_t::getHttpRequestHeaderField (const char *f
     return "";
 }
 
-Cstring<300> httpServer_t::webSocket_t::getHttpRequestCookie (const char *cookieName) {
-    char *p = strstr (__httpRequestAndReplyBuffer__, (char *) "\nCookie:"); // find cookie field name in HTTP header          
+lstd::Cstring<300> httpServer_t::webSocket_t::getHttpRequestCookie (const char *cookieName) {
+    char *p = strstr (__httpRequestAndReplyBuffer__.c_str(), (char *) "\nCookie:"); // find cookie field name in HTTP header          
     if (p) {
         p = strstr (p, cookieName); // find cookie name in HTTP header
-        if (p && p != __httpRequestAndReplyBuffer__ && *(p - 1) == ' ' && *(p + strlen (cookieName)) == '=') {
+        if (p && p != __httpRequestAndReplyBuffer__.c_str() && *(p - 1) == ' ' && *(p + strlen (cookieName)) == '=') {
             p += strlen (cookieName) + 1; while (*p == ' ' || *p == '=' ) p++; // p points to cookie value in HTTP request
-            Cstring<300> s; while (*p > ' ' && *p != ';') s += *(p ++);
+            lstd::Cstring<300> s; while (*p > ' ' && *p != ';') s += *(p ++);
             return s;
         }
     }
@@ -125,18 +125,18 @@ void httpServer_t::webSocket_t::setHttpReplyStatus (const char *status) {
     __httpReplyStatus__ = status;
 }
 
-void httpServer_t::webSocket_t::setHttpReplyHeaderField (Cstring<300> fieldName, Cstring<300> fieldValue) {
+void httpServer_t::webSocket_t::setHttpReplyHeaderField (lstd::Cstring<300> fieldName, lstd::Cstring<300> fieldValue) {
     __httpReplyHeader__ += fieldName;
     __httpReplyHeader__ +=  + ": ";
     __httpReplyHeader__ += fieldValue;
     __httpReplyHeader__ += "\r\n"; 
 }
 
-void httpServer_t::webSocket_t::setHttpReplyCookie (Cstring<300> cookieName, Cstring<300> cookieValue, time_t expires, Cstring<300> path, bool secure, bool httpOnly, const char *sameSite) {
+void httpServer_t::webSocket_t::setHttpReplyCookie (lstd::Cstring<300> cookieName, lstd::Cstring<300> cookieValue, time_t expires, lstd::Cstring<300> path, bool secure, bool httpOnly, const char *sameSite) {
     char e [50] = "";
     if (expires) {
         if (expires < 1600000000) { // 1600000000 ~2020
-            cout << ( dmesgQueue << "[httpConn] " "can't set cookie expiration time for the time has not been set yet" );
+            lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "can't set cookie expiration time for the time has not been set yet" );
         }
         struct tm st;
         gmtime_r (&expires, &st);
@@ -157,7 +157,7 @@ void httpServer_t::webSocket_t::setHttpReplyCookie (Cstring<300> cookieName, Cst
         cookieName += sameSite;
     }
     if (cookieName.errorFlags ()) {
-        cout << ( dmesgQueue << "[httpConn] " "not enough space to set cookie" );
+        lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "not enough space to set cookie" );
     }
     setHttpReplyHeaderField ("Set-Cookie", cookieName);
 }
@@ -223,7 +223,7 @@ int httpServer_t::webSocket_t::peek () {
 
                                             // check if this frame type is supported
                                             if (!(__recvFrameBuffer__ [0] & 0b10000000)) { // check if fin bit is set
-                                                cout << ( dmesgQueue << "[webSocket] " "frame type not supported" );
+                                                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "websocket frame type not supported" );
                                                 return -1;
                                             }
 
@@ -233,7 +233,7 @@ int httpServer_t::webSocket_t::peek () {
                                                 return CLOSE_FRAME_TYPE;
 
                                             if (frameType != STRING_FRAME_TYPE && frameType != BINARY_FRAME_TYPE) {
-                                                cout << ( dmesgQueue << "[webSocket] " "frame type not supported" );
+                                                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "websocket frame type not supported" );
                                                 return -1;
                                             } 
                                             // NOTE: after this point only TEXT and BINRY frames are processed!
@@ -250,7 +250,7 @@ int httpServer_t::webSocket_t::peek () {
                                                 __recvFrameState__ = READING_MEDIUM_HEADER;
                                                 // continue reading immediately
                                             } else { // 127 means large data block - not supported since ESP32 doesn't have enough memory
-                                                cout << ( dmesgQueue << "[webSocket] " "frame type not supported" );
+                                                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "websocket frame type not supported" );
                                                 return -1;
                                             }
                                         }
@@ -273,7 +273,7 @@ int httpServer_t::webSocket_t::peek () {
                                             __frameMask__ = __recvFrameBuffer__ + 4; // bytes 4, 5, 6, 7
                                             __payload__ = __recvFrameBuffer__ + 8; // skip 8 bytes of header, check if __readFrame is large enough:
                                             if (__payloadLength__ > HTTP_WS_FRAME_MAX_SIZE - 8) {
-                                                cout << ( dmesgQueue << "[webSocket] buffer too small" );
+                                                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "websocket buffer too small" );
                                                 return -1;
                                             }
                                             __recvFrameState__ = READING_PAYLOAD;
@@ -309,12 +309,12 @@ int httpServer_t::webSocket_t::peek () {
 
 int httpServer_t::webSocket_t::__sendFrame__ (byte *buffer, size_t bufferSize, byte frameType) {
     if (bufferSize > 0xFFFF) { // this size fits in large frame size - not supported here
-        cout << ( dmesgQueue << "[webSocket] " "large frame size is not supported" );
+        lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "websocket large frame size is not supported" );
         return 0;
     } 
     // byte *frame = NULL;
     if (bufferSize > HTTP_WS_FRAME_MAX_SIZE - 4) { // 4 bytes are needed for header
-        cout << ( dmesgQueue << "[webSocket] " "frame sizes > " << HTTP_WS_FRAME_MAX_SIZE - 4 << " are not supported" );
+        lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "websocket frame sizes > " << HTTP_WS_FRAME_MAX_SIZE - 4 << " are not supported" );
         return 0;                         
     }           
     int sendFrameSize;
@@ -368,12 +368,12 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
     do { // while keepAlive
 
         // 1. read the request
-        switch (__transport__->recvString (__httpRequestAndReplyBuffer__, HTTP_BUFFER_SIZE, "\r\n\r\n")) {
+        switch (__transport__->recvString (__httpRequestAndReplyBuffer__.c_str(), HTTP_BUFFER_SIZE, "\r\n\r\n")) {
             case -1:                // error
             case 0:                 // connection closed by peer
                                     return;
             case HTTP_BUFFER_SIZE:  // buffer full but end of request did not arrive
-                                    cout << ( dmesgQueue << "[httpConn] " "buffer too small for " << __httpRequestAndReplyBuffer__ );
+                                    lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "HTTP connection buffer too small for " << __httpRequestAndReplyBuffer__ );
                                     __transport__->sendString (reply507);
                                     return;
             default:                break; // continue
@@ -383,11 +383,11 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
         #if CONFIG_IDF_TARGET_ESP32S2
             keepAlive = false; // ESP32 S2 has limited memory
         #else
-            keepAlive = (strstr (__httpRequestAndReplyBuffer__, "Connection: keep-alive") != NULL);
+            keepAlive = (strstr (__httpRequestAndReplyBuffer__.c_str(), "Connection: keep-alive") != NULL);
         #endif
 
         // 2. is it a websocket request?
-        if (strstr (__httpRequestAndReplyBuffer__, "Upgrade: websocket")) {
+        if (strstr (__httpRequestAndReplyBuffer__.c_str(), "Upgrade: websocket")) {
 
             // a. change timeout for WebSocket
             setIdleTimeout (HTTP_CONNECTION_WS_TIME_OUT);
@@ -395,13 +395,13 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
             // b. get additional memory for frame buffers
             __recvFrameBuffer__ = (byte *) malloc (2 * HTTP_WS_FRAME_MAX_SIZE);
             if (!__recvFrameBuffer__) {
-                cout << ( dmesgQueue << "[httpConn] " "out of memory" );
+                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " " WS connection out of memory" );
                 return;                                  
             }
             __sendFrameBuffer__ = __recvFrameBuffer__ + HTTP_WS_FRAME_MAX_SIZE;
 
             // c. do the handshake with the browser so it would consider webSocket connection established
-            char *i = strstr (__httpRequestAndReplyBuffer__, "Sec-WebSocket-Key: ");
+            char *i = strstr (__httpRequestAndReplyBuffer__.c_str(), "Sec-WebSocket-Key: ");
             if (i) {             
                 i += 19;
                 char *j = strstr (i, "\r\n");
@@ -427,24 +427,24 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
                         if (__transport__->sendString (buffer) <= 0)
                             return;
                     } else { // |key| > 24
-                        cout << ( dmesgQueue << "[webSocket] " "WsRequest key too long" );
+                        lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "WS request key too long" );
                         return;
                     }
                 } else { // j == NULL
-                    cout << ( dmesgQueue << "[webSocket] " "WsRequest without key" );
+                    lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "WS request without key" );
                     return;
                 }
 
                 // d. call __wsRequestHandlerCallback__
                 if (__wsRequestHandlerCallback__) {
-                    __wsRequestHandlerCallback__ (__httpRequestAndReplyBuffer__, this);
+                    __wsRequestHandlerCallback__ (__httpRequestAndReplyBuffer__.c_str(), this);
                 } else {
-                    cout << ( dmesgQueue << "[httpConn] " "wsRequestHandlerCallback was not provided to handle WebSocket" );
+                    lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "wsRequestHandlerCallback was not provided to handle websocket" );
                     return;
                 }
 
             } else { // i == NULL
-                cout << ( dmesgQueue << "[webSocket] " "WsRequest without key" );
+                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "WS request without key" );
             }
             return;
         }
@@ -453,14 +453,15 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
         String httpReplyContent ("");
         if (__httpRequestHandlerCallback__) {
             /// httpReplyContent = __httpRequestHandlerCallback__ (__httpRequestAndReplyBuffer__, (httpConnection_t *) this);
-            String tmpContent (__httpRequestHandlerCallback__ (__httpRequestAndReplyBuffer__, (httpConnection_t *) this));
+            String tmpContent (__httpRequestHandlerCallback__ (__httpRequestAndReplyBuffer__.c_str(), (httpConnection_t *) this));
             if (!tmpContent) { // out of memory
-                cout << ( dmesgQueue << "[httpConn] " "out of memory" );
+                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "HTTP connection out of memory" );
                 __transport__->sendString (reply503);
                 return;
             }
-            /// httpReplyContent = tmpContent;
-            /// std::swap (httpReplyContent, tmpContent);    
+            // httpReplyContent = tmpContent;
+            // std::swap (httpReplyContent, tmpContent);    
+            /*
             char tmp [sizeof (String)];
             #if defined(__GNUC__) && __GNUC__ >= 8
                 #pragma GCC diagnostic push
@@ -471,13 +472,15 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
                 memcpy (&httpReplyContent, tmp, sizeof (String));
             #if defined(__GNUC__) && __GNUC__ >= 8
                 #pragma GCC diagnostic pop
-            #endif                
+            #endif
+            */
+            httpReplyContent = std::move(tmpContent);
         }
 
         if (httpReplyContent != "") {
 
             // if content-type was not provided with __httpRequestHandlerCallback__ try guessing what it is
-            if (!strstr (__httpReplyHeader__, "Content-Type")) { 
+            if (!strstr (__httpReplyHeader__.c_str(), "Content-Type")) {
                 if (stristr ((char *) httpReplyContent.c_str (), "<HTML")) {
                     setHttpReplyHeaderField ("Content-Type", "text/html");
                 } else if (strstr ((char *) httpReplyContent.c_str (), "{")) {
@@ -488,7 +491,7 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
                 }
             }
             if (__httpReplyHeader__.errorFlags ()) {
-                cout << ( dmesgQueue << "[httpConn] " "header reply buffer too small" );
+                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "HTTP connection header reply buffer too small" );
                 __transport__->sendString (reply507);
                 return;
             }
@@ -525,7 +528,7 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
             unsigned long contentBytesSentTotal = 0;
             memcpy (&__httpRequestAndReplyBuffer__ [httpReplyHeaderLen], (char *) httpReplyContent.c_str (), contentBytesToSendThisTime);
             while (true) {
-                if (__transport__->sendBlock (__httpRequestAndReplyBuffer__, httpReplyHeaderLen + contentBytesToSendThisTime) <= 0)
+                if (__transport__->sendBlock (__httpRequestAndReplyBuffer__.c_str(), httpReplyHeaderLen + contentBytesToSendThisTime) <= 0)
                     return;
 
                 httpReplyHeaderLen = 0; // we won't send the header any more
@@ -533,7 +536,7 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
                 contentBytesToSendThisTime = min (httpReplyContent.length () - contentBytesSentTotal, (unsigned long) HTTP_BUFFER_SIZE);
                 if (!contentBytesToSendThisTime)
                     break;
-                memcpy (__httpRequestAndReplyBuffer__, (char *) httpReplyContent.c_str () + contentBytesSentTotal, contentBytesToSendThisTime);
+                memcpy (__httpRequestAndReplyBuffer__.c_str(), (char *) httpReplyContent.c_str () + contentBytesSentTotal, contentBytesToSendThisTime);
             }
 
             // content-type provided with __httpRequestHandlerCallback__ was sent to the browser, continue with the next request on this connection
@@ -553,7 +556,11 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
         // check how much stack did we use
         UBaseType_t highWaterMark = uxTaskGetStackHighWaterMark (NULL);
         if (__lastHighWaterMark__ > highWaterMark) {
-            cout << ( dmesgQueue << "[httpConn] " "new HTTP connection stack high water mark reached: " << highWaterMark << " bytes not used" );
+            if (strcmp(__transport__->cipherName(), "None"))
+                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "new HTTPS connection stack high water mark reached: " << highWaterMark << " B not used" );
+            else
+                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "new HTTP connection stack high water mark reached: " << highWaterMark << " B not used" );
+
             __lastHighWaterMark__ = highWaterMark;
         }
 
@@ -583,32 +590,47 @@ void httpServer_t::webSocket_t::__runConnectionTask__ () {
 
 tcpConnection_t *httpServer_t::__createConnectionInstance__ (int connectionSocket, char *clientIP, char *serverIP) {
 
-    tcpConnection_t *tcpConnection = new (std::nothrow) tcpConnection_t (connectionSocket, clientIP, serverIP);
-    if (!tcpConnection) {
-        cout << ( dmesgQueue << "[httpServer] " "can't create connection instance, out of memory" );
-        xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
-        send (connectionSocket, reply503, strlen (reply503), 0);
-        close (connectionSocket); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
-        xSemaphoreGive (getLwIpMutex ());
-        return NULL;
+    tcpConnection_t *tcpConnection;
+    
+    for (int i = 0; i < 5; i++) {
+        tcpConnection = new (std::nothrow) tcpConnection_t (connectionSocket, clientIP, serverIP);
+        if (tcpConnection) {
+            break; // OK
+        } else {
+            if (i == 4) { // stop trying
+                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "can't create connection instance, out of memory" );
+                xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
+                    send (connectionSocket, reply503, strlen (reply503), 0);
+                    close (connectionSocket); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
+                xSemaphoreGive (getLwIpMutex ());
+                return NULL;
+            }
+            delay (50);
+        }
     }
 
     if (tcpConnection->errNo ()) {
-        cout << ( dmesgQueue << "[httpsServer] " "can't create connection instance, " << tcpConnection->errText () );
-        xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
-        close (connectionSocket); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
-        xSemaphoreGive (getLwIpMutex ());
+        lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "can't create connection instance, " << tcpConnection->errText () );
+        delete tcpConnection;
         return NULL;
     }
 
-    webSocket_t *httpConnection = new (std::nothrow) webSocket_t (tcpConnection, __fileSystem__, __replyWithFileContentPtr__, __httpRequestHandlerCallback__, __wsRequestHandlerCallback__);
-    if (!httpConnection) {
-        cout << ( dmesgQueue << "[httpServer] " "can't create connection instance, out of memory" );
-        xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
-        send (connectionSocket, reply503, strlen (reply503), 0);
-        xSemaphoreGive (getLwIpMutex ());
-        delete (tcpConnection); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
-        return NULL;
+    webSocket_t *httpConnection;
+    for (int i = 0; i < 5; i++) {
+        httpConnection = new (std::nothrow) webSocket_t (tcpConnection, __fileSystem__, __replyWithFileContentPtr__, __httpRequestHandlerCallback__, __wsRequestHandlerCallback__);
+        if (httpConnection) {
+            break; // OK
+        } else {
+            if (i == 4) { // stop trying
+                lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "can't create HTTP connection instance, out of memory" );
+                xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
+                    send (connectionSocket, reply503, strlen (reply503), 0);
+                xSemaphoreGive (getLwIpMutex ());
+                delete (tcpConnection); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
+                return NULL;
+            }
+            delay (50);
+        }
     }
 
     tcpConnection->setIdleTimeout (HTTP_CONNECTION_TIME_OUT);    
@@ -626,16 +648,16 @@ tcpConnection_t *httpServer_t::__createConnectionInstance__ (int connectionSocke
                                                                 __runningTcpConnections__ --;
                                                             xSemaphoreGive (getLwIpMutex ());
 
-                                                            delete ths;
+                                                            delete static_cast<webSocket_t*>(ths);
                                                             vTaskDelete (NULL); // it is connection's responsibility to close itself
                                                         }
                                 , "httpConn", HTTP_CONNECTION_STACK_SIZE, httpConnection, (tskIDLE_PRIORITY + 1), NULL)) {
 
-        cout << ( dmesgQueue << "[httpServer] " "can't create connection task, out of memory" );
+        lstd::cout << ( dmesgQueue << "[httpServer.cpp," << __LINE__ << "] " "can't create connection task, running tasks: " << uxTaskGetNumberOfTasks () << ", max free block: " << heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL) << " B" );
         xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
-        send (connectionSocket, reply503, strlen (reply503), 0);
+            send (connectionSocket, reply503, strlen (reply503), 0);
         xSemaphoreGive (getLwIpMutex ());
-        delete (httpConnection); // (httpConnection will delete tcpConnection itself) normally tcpConnection would do this but if it is not running we have to do it here
+        delete httpConnection; // (httpConnection will delete tcpConnection itself) normally tcpConnection would do this but if it is not running we have to do it here
         return NULL;
     }
 

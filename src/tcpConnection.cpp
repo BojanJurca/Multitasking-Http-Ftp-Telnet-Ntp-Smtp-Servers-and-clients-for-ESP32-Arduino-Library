@@ -5,13 +5,13 @@
     This file is part of Multitasking Esp32 HTTP FTP Telnet servers for Arduino project: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    Sep 9, 2026, Bojan Jurca
+    Oct 23, 2026, Bojan Jurca
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -63,7 +63,7 @@ Edit/view: https://cascii.app/e83d5
 #include <fcntl.h>
 #include <unistd.h>
 #include <dmesg.hpp>
-#include <ostream.hpp>
+#include <ostream.h>
 
 
 tcpConnection_t::tcpConnection_t () {
@@ -83,8 +83,9 @@ tcpConnection_t::tcpConnection_t (int connectionSocket, const char *clientIP, co
         if (fcntl (__connectionSocket__, F_SETFL, O_NONBLOCK) < 0) {
             __errNo__ = errno;
             xSemaphoreGive (getLwIpMutex ());
-            cout << ( dmesgQueue << "[tcpConn] " << "error: " << __errNo__ << " " << strerror (__errNo__) );
+            lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << "error: " << __errNo__ << " " << strerror (__errNo__) );
             close ();
+            return;
         }
     xSemaphoreGive (getLwIpMutex ());
 
@@ -96,7 +97,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
 
     if (!WiFi.isConnected () || WiFi.localIP () == IPAddress (0, 0, 0, 0)) { // esp32 can crash without this check
       __errText__ = "not connected to WiFi";
-     	cout << ( dmesgQueue << ("[tcpConn] " "not connected to WiFi") );
+     	lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " "not connected to WiFi" );
       return;
     }
 
@@ -111,7 +112,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
     xSemaphoreGive (getLwIpMutex ());
     if (status != 0) {
       __errText__ = gai_strerror (status);
-      cout << ( dmesgQueue << "[tcpConn] " << __errText__ );
+      lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ );
       return;
     }
 
@@ -143,7 +144,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
       if (__connectionSocket__ < 0) {
         xSemaphoreGive (getLwIpMutex ());
         __errText__ = strerror (__errNo__);        
-        cout << ( dmesgQueue << "[tcpConn] " << __errText__ );
+        lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ );
         return;
       }
 
@@ -171,7 +172,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
         __connectionSocket__ = -1;
         xSemaphoreGive (getLwIpMutex ());
         __errText__ = strerror (__errNo__);
-        cout << ( dmesgQueue << "[tcpConn] " << __errText__ );
+        lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ );
         return;
       }
 
@@ -184,7 +185,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
 
         if (inet_pton (AF_INET6, __serverIP__, &server_addr.sin6_addr) <= 0) {
           __errText__ = "invalid network address";
-          cout << ( dmesgQueue << "[tcpConn] " << __errText__ << " " << __serverIP__ );
+          lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ << " " << __serverIP__ );
         } else {
           server_addr.sin6_port = htons (serverPort);
           __errNo__ = errno = 0;
@@ -192,7 +193,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
             if (errno != EINPROGRESS) {
               __errNo__ = errno;
               __errText__ = strerror (__errNo__);
-              cout << ( dmesgQueue << "[tcpConn] " << __errText__ );
+              lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ );
               ::close (__connectionSocket__);
               __connectionSocket__ = -1;
             }
@@ -207,7 +208,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
 
         if (inet_pton (AF_INET, __serverIP__, &server_addr.sin_addr) <= 0) {
           __errText__ = "invalid network address";
-          cout << ( dmesgQueue << "[tcpConn] " << __errText__ << " " << __serverIP__ );
+          lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ << " " << __serverIP__ );
         } else {
           server_addr.sin_port = htons (serverPort);
           __errNo__ = errno = 0;
@@ -215,7 +216,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
             if (errno != EINPROGRESS) {
               __errNo__ = errno;
               __errText__ = strerror (__errNo__);
-              cout << ( dmesgQueue << "[tcpConn] " << __errText__ );
+              lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ );
               ::close (__connectionSocket__);
               __connectionSocket__ = -1;
             }
@@ -236,7 +237,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
       delay (25);
       if (millis () - startMillis > CONNECT_TIMEOUT * 1000) {
         __errText__ = "connect time-out";
-        cout << ( dmesgQueue << "[tcpConn] " << __errText__ );
+        lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ );
         xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);          
           ::close (__connectionSocket__);
           __connectionSocket__ = -1;
@@ -258,7 +259,7 @@ tcpConnection_t::tcpConnection_t (const char *serverName, int serverPort) : tcpC
                     __connectionSocket__ = -1;
                     xSemaphoreGive (getLwIpMutex ());
                     __errText__ = strerror (__errNo__);
-                    cout << ( dmesgQueue << "[tcpConn] " << __errText__ );
+                    lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << __errText__ );
                     return;          
           case 0:   // socket time-out (which is not idle time-out)
                     break;
@@ -334,7 +335,6 @@ int tcpConnection_t::recv (void *buf, size_t len) {
                 // case 119:   // EALREADY (all the sockets are non-blocking)
                 case  11:   // EAGAIN or EWOULDBLOCK
                             if (idleTimeout ()) {
-                                // cout << ( dmesgQueue << "[tcpConn] idle timeout" ); // do not log, this is a normal end of connection in httpServer
                                 __errText__ = "time-out";
                                 return -1;
                             } else {
@@ -344,7 +344,8 @@ int tcpConnection_t::recv (void *buf, size_t len) {
                             }
                 case   0:   // connection closed by peer
                             __errText__ = "connection closed by peer";
-                            cout << ( dmesgQueue << "[tcpConn] " << "connection closed by peer" );
+                            // lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << "connection closed by peer" );
+                            lstd::cout << "[tcpConnection.cpp," << __LINE__ << "] " << "connection closed by peer" << lstd::endl;
                             return 0;
                 case 104:   // Connection reset by peer, don't log
                             [[fallthrough]];
@@ -353,7 +354,7 @@ int tcpConnection_t::recv (void *buf, size_t len) {
                             return -1;
                 default:
                             __errText__ = strerror (__errNo__);
-                            cout << ( dmesgQueue << "[tcpConn] " << "error: " << __errNo__ << " " << __errText__ );
+                            lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << "error: " << __errNo__ << " " << __errText__ );
                             return -1;
             }
       __errText__ = "";
@@ -385,7 +386,6 @@ int tcpConnection_t::send (void *buf, size_t len) {
                 // case 119:   // EALREADY (all the sockets are non-blocking)
                 case  11:   // EAGAIN or EWOULDBLOCK
                             if (idleTimeout ()) {
-                                // cout << ( dmesgQueue << "[tcpConn] " << "timeout" ); // do not log, this is a normal end of connection in httpServer
                                 __errText__ = "time-out";
                                 return -1;
                             } else {
@@ -395,7 +395,7 @@ int tcpConnection_t::send (void *buf, size_t len) {
                             }
                 case   0:   // connection closed by peer
                             __errText__ = "connection closed by peer";
-                            cout << ( dmesgQueue << "[tcpConn] " << "connection closed by peer" );  
+                            lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << "connection closed by peer" );  
                             return 0;
                 case 104:   // Connection reset by peer, don't log
                             [[fallthrough]];
@@ -404,7 +404,7 @@ int tcpConnection_t::send (void *buf, size_t len) {
                             return -1;
                 default:
                             __errText__ = strerror (__errNo__);
-                            cout << ( dmesgQueue << "[tcpConn] " << "error: " << __errNo__ << " " << __errText__ );
+                            lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << "error: " << __errNo__ << " " << __errText__ );
                             return -1;
             }
         __errText__ = "";
@@ -478,7 +478,6 @@ int tcpConnection_t::peek (void *buf, size_t len) {
             // case 119:   // EALREADY (all the sockets are non-blocking)
             case  11:   // EAGAIN or EWOULDBLOCK
                         if (idleTimeout ()) {
-                            // cout << ( dmesgQueue << "[tcpConn] " << "timeout" ); // do not log, this is a normal end of connection in httpServer
                             __errText__ = "time-out";
                             return -1;
                         } else {
@@ -486,7 +485,8 @@ int tcpConnection_t::peek (void *buf, size_t len) {
                         }
             case   0:   // connection closed by peer
                         __errText__ = "connection closed by peer";
-                        cout << ( dmesgQueue << "[tcpConn] " << "connection closed by peer" );
+                        // lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << "connection closed by peer" );
+                        lstd::cout << "[tcpConnection.cpp," << __LINE__ << "] " << "connection closed by peer" << lstd::endl;
                         return -1;
             case 104:   // Connection reset by peer, don't log
                         [[fallthrough]];
@@ -495,7 +495,7 @@ int tcpConnection_t::peek (void *buf, size_t len) {
                         return -1;
             default:
                         __errText__ = strerror (__errNo__);
-                        cout << ( dmesgQueue << "[tcpConn] " << "error: " << __errNo__ << " " << __errText__ );
+                        lstd::cout << ( dmesgQueue << "[tcpConnection.cpp," << __LINE__ << "] " << "error: " << __errNo__ << " " << __errText__ );
                         return -1;
         }
     __errText__ = "";

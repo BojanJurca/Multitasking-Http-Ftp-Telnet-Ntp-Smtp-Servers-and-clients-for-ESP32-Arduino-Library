@@ -10,8 +10,8 @@
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -187,7 +187,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
         sockfd = socket (PF_INET, SOCK_DGRAM, IPPROTO_UDP);
 
     if (sockfd < 0) {
-        cout << ( dmesgQueue << "[NTP] socket error: " << errno << " " << strerror (errno) );
+        lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] socket error: " << errno << " " << strerror (errno) );
         xSemaphoreGive (getLwIpMutex ());
         return "socket error";
     }
@@ -197,7 +197,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
     setsockopt (sockfd, SOL_SOCKET, SO_RCVTIMEO, &tout, sizeof (tout));
 
     if (fcntl (sockfd, F_SETFL, O_NONBLOCK) == -1) {
-        cout << ( dmesgQueue << "[NTP] fcntl error: " << errno << " " << strerror (errno) );
+        lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] fcntl error: " << errno << " " << strerror (errno) );
         close (sockfd);
         xSemaphoreGive (getLwIpMutex ());
         return "fcntl error";
@@ -209,7 +209,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
         serv_addr.sin6_family = AF_INET6;
         serv_addr.sin6_port = htons (123);  // convert the port number integer to network big-endian style and save it to the server address structure.
         if (inet_pton (AF_INET6, ipstr, &serv_addr.sin6_addr) <= 0) {
-            cout << ( dmesgQueue << "[NTP] invalid or not supported address " << ipstr );
+            lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] invalid or not supported address " << ipstr );
             close (sockfd);
             xSemaphoreGive (getLwIpMutex ());
             return "invalid or not supported address";
@@ -221,7 +221,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
 
         // Call up the server using its IP address and port number.
         if (connect (sockfd, (struct sockaddr *) &serv_addr, sizeof (serv_addr)) < 0) {
-            cout << ( dmesgQueue << "[NTP] connect error: " << errno << " " << strerror (errno) );
+            lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] connect error: " << errno << " " << strerror (errno) );
             close (sockfd);
             xSemaphoreGive (getLwIpMutex ());
             return "connect error";
@@ -233,7 +233,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
         int n;
         n = sendto (sockfd, (char *)&packet, sizeof(ntp_packet), 0, (struct sockaddr *)&serv_addr, sizeof (serv_addr));
         if (n < 0) {
-            cout << ( dmesgQueue << "[NTP] sendto error: " << errno << " " << strerror (errno) );
+            lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] sendto error: " << errno << " " << strerror (errno) );
             close (sockfd);
             xSemaphoreGive (getLwIpMutex ());
             return "sendto error";
@@ -265,7 +265,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
             if (n < 0) {
                 if (errno == 11)  // EWOULDBLOCK || EAGAIN
                     continue;
-                cout << ( dmesgQueue << "[NTP] recvfrom error: " << errno << " " << strerror (errno) );
+                lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] recvfrom error: " << errno << " " << strerror (errno) );
                 xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
                 close (sockfd);
                 xSemaphoreGive (getLwIpMutex ());
@@ -282,7 +282,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
         serv_addr.sin_family = AF_INET;
         serv_addr.sin_port = htons (123);  // convert the port number integer to network big-endian style and save it to the server address structure.
         if (inet_pton (AF_INET, ipstr, &serv_addr.sin_addr) <= 0) {
-            cout << ( dmesgQueue << "[NTP] invalid or not supported address " << ipstr );
+            lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] invalid or not supported address " << ipstr );
             close (sockfd);
             xSemaphoreGive (getLwIpMutex ());
             return "invalid or not supported address";
@@ -294,7 +294,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
 
         // Call up the server using its IP address and port number.
         if (connect (sockfd, (struct sockaddr *) &serv_addr, sizeof (serv_addr)) < 0) {
-            cout << ( dmesgQueue << "[NTP] connect error: " << errno << " " << strerror (errno) );
+            lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] connect error: " << errno << " " << strerror (errno) );
             close (sockfd);
             xSemaphoreGive (getLwIpMutex ());
             return "connect error";
@@ -306,7 +306,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
         int n;
         n = sendto (sockfd, (char *) &packet, sizeof (ntp_packet), 0, (struct sockaddr *) &serv_addr, sizeof (serv_addr));
         if (n < 0) {
-            cout << ( dmesgQueue << "[NTP] sendto error: " << errno << " " << strerror (errno) );
+            lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] sendto error: " << errno << " " << strerror (errno) );
             close (sockfd);
             xSemaphoreGive (getLwIpMutex ());
             return "sendto error";
@@ -338,7 +338,7 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
             if (n < 0) {
                 if (errno == 11)  // EWOULDBLOCK || EAGAIN
                     continue;
-                cout << ( dmesgQueue << "[NTP] recvfrom error: " << errno << " " << strerror (errno) );
+                lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] recvfrom error: " << errno << " " << strerror (errno) );
             xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
             close (sockfd);
             xSemaphoreGive (getLwIpMutex ());
@@ -390,9 +390,9 @@ const char *ntpClient_t::syncTime (const char *ntpServerName) {
     long long newTimeMs = (long long) newTime.tv_sec * 1000LL + (newTime.tv_usec / 1000);
     long long deltaMs = newTimeMs - oldTimeMs;
     if (abs (deltaMs) > 20000000)
-        cout << ( dmesgQueue << "[NTP] time synchronized with " << ntpServerName << " (" << ipstr << ")" );
+        lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] time synchronized with " << ntpServerName << " (" << ipstr << ")" );
     else
-        cout << ( dmesgQueue << "[NTP] time synchronized with " << ntpServerName << " (" << ipstr << "), delta = " << deltaMs << " ms" );
+        lstd::cout << ( dmesgQueue << "[ntpClient.cpp," << __LINE__ << "] time synchronized with " << ntpServerName << " (" << ipstr << "), delta = " << deltaMs << " ms" );
     return "";
 }
 

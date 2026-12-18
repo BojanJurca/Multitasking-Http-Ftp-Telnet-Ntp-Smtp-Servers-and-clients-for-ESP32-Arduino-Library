@@ -62,7 +62,7 @@ Edit/view: https://cascii.app/e83d5
     #define __HTTPS_CLIENT_H__
 
 
-    #include <Cstring.hpp>
+    #include <Cstring.h>
     #include "tlsConnection.h" // uses WolfSSL library
 
 
@@ -99,7 +99,7 @@ Edit/view: https://cascii.app/e83d5
             return "HTTP request too long";
         }
 
-        int sent = tlsConnection.sendString (httpsRequest);
+        int sent = tlsConnection.sendString (httpsRequest.c_str());
         if (sent <= 0) {
             return "TLS write error";
         }
@@ -158,9 +158,9 @@ Edit/view: https://cascii.app/e83d5
                                 "These certificates will be used by HTTPS client to verify remote HTTPS servers\r\n"
                                 "or HTTPS server to verify remote HTTPS clients.");
                         f.close ();
-                        cout << "Place trusted CA root certificates (*.crt, DER/ASN.1 format) in /etc/ssl/ca-trust directory.\r\nThese certificates will be used by HTTPS cleints to verify remote HTTPS servers\r\n";
+                        lstd::cout << "Place trusted CA root certificates (*.crt, DER/ASN.1 format) in /etc/ssl/ca-trust directory.\r\nThese certificates will be used by HTTPS cleints to verify remote HTTPS servers\r\n";
                     } else {
-                        cout << ( dmesgQueue << "[httpsServer] " "can't create /etc/ssl/ca-trust/readme.txt" );
+                        lstd::cout << ( dmesgQueue << "[httpsServer] " "can't create /etc/ssl/ca-trust/readme.txt" );
                     }
                 }
             }
@@ -183,7 +183,7 @@ Edit/view: https://cascii.app/e83d5
                 return "HTTP request too long";
             }
 
-            int sent = tlsConnection.sendString (httpsRequest);
+            int sent = tlsConnection.sendString (httpsRequest.c_str());
             if (sent <= 0) {
                 return "TLS write error";
             }
@@ -270,7 +270,7 @@ Edit/view: https://cascii.app/e83d5
                                                             static UBaseType_t lastHighWaterMark = 19 * 1024;
                                                             UBaseType_t highWaterMark = uxTaskGetStackHighWaterMark (NULL);
                                                             if (lastHighWaterMark > highWaterMark) {
-                                                                cout << ( dmesgQueue << "[httpsClient] " << "new stack high water mark: " << highWaterMark << " bytes not used (no server certificate verification)" );
+                                                                lstd::cout << ( dmesgQueue << "[httpsClient] " << "new stack high water mark: " << highWaterMark << " B not used (no server certificate verification)" );
                                                                 lastHighWaterMark = highWaterMark;
                                                             }
 
@@ -322,7 +322,7 @@ Edit/view: https://cascii.app/e83d5
                                                                 static UBaseType_t lastHighWaterMark = 19 * 1024 + 512;
                                                                 UBaseType_t highWaterMark = uxTaskGetStackHighWaterMark (NULL);
                                                                 if (lastHighWaterMark > highWaterMark) {
-                                                                    cout << ( dmesgQueue << "[httpsClient] " << "new stack high water mark: " << highWaterMark << " bytes not used (with server certificate verification)" );
+                                                                    lstd::cout << ( dmesgQueue << "[httpsClient] " << "new stack high water mark: " << highWaterMark << " bytes not used (with server certificate verification)" );
                                                                     lastHighWaterMark = highWaterMark;
                                                                 }
 

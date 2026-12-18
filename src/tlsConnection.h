@@ -5,13 +5,13 @@
     This file is part of ESP32 Multitasking Network Suite: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    Oct 10, 2026, Bojan Jurca
+    Nov 26, 2026, Bojan Jurca
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -64,8 +64,8 @@ Edit/view: https://cascii.app/e83d5
 
     #include <WiFi.h>
     #include "tcpConnection.h"
-    #include <ostream.hpp>
-    #include <Cstring.hpp> 
+    #include <ostream.h>
+    #include <Cstring.h> 
     #include <dmesg.hpp>
 
 
@@ -201,8 +201,8 @@ Edit/view: https://cascii.app/e83d5
         __ssl__ = wolfSSL_new (ctx);
         if (!__ssl__) {
             __errText__ = "wolfSSL_new failed"; 
-            dmesgQueue << "[tlsConn] " "wolfSSL_new failed";
-            Serial.printf ("[tlsConn] " "wolfSSL_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);
+            dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "wolfSSL_new failed";
+            // Serial.printf ("[tlsConn] " "wolfSSL_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);
             return;
         }
 
@@ -234,8 +234,8 @@ Edit/view: https://cascii.app/e83d5
 		
         if (!__ctx__) {
             __errText__ = "wolfSSL_CTX_new failed"; 
-            dmesgQueue << "[tlsConn] " "wolfSSL_CTX_new failed";
-            Serial.printf ("[tlsConn] " "wolfSSL_CTX_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);
+            dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "wolfSSL_CTX_new failed";
+            // Serial.printf ("[tlsConn] " "wolfSSL_CTX_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);
             return;
         }
 
@@ -255,8 +255,8 @@ Edit/view: https://cascii.app/e83d5
         __ssl__ = wolfSSL_new (__ctx__);
         if (!__ssl__) {
             __errText__ = "wolfSSL_new failed";
-            dmesgQueue << "[tlsConn] " "wolfSSL_new failed";
-            Serial.printf ("[tlsConn] " "wolfSSL_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);            
+            dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "wolfSSL_new failed";
+            // Serial.printf ("[tlsConn] " "wolfSSL_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);            
             return;
         }
 
@@ -293,7 +293,7 @@ Edit/view: https://cascii.app/e83d5
             
             if (!__ctx__) {
                 __errText__ = "wolfSSL_CTX_new failed"; 
-                cout << ( dmesgQueue << "[tlsConn] " "wolfSSL_CTX_new failed" );
+                lstd::cout << ( dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "wolfSSL_CTX_new failed" );
                 return;
             }
 
@@ -302,7 +302,7 @@ Edit/view: https://cascii.app/e83d5
                 wolfSSL_CTX_set_verify (__ctx__, SSL_VERIFY_PEER, NULL);
                 // scan /etc/ssl/ca-trust/*.crt trusted CA certificates 
                 for (auto f : tsfs.open ("/etc/ssl/ca-trust")) {
-                        Cstring<255> fullFileName = f.path ();
+                        lstd::Cstring<255> fullFileName = f.path ();
                         if (fullFileName.endsWith (".crt")) {
                             // DEBUG: Serial.printf ("loading trusted CA certificate %s ...\n", fullFileName.c_str ());
                             threadSafeFS::File f = fileSystem.open (fullFileName, "r");
@@ -316,26 +316,26 @@ Edit/view: https://cascii.app/e83d5
 
                                         if (SSL_SUCCESS != wolfSSL_CTX_load_verify_buffer (__ctx__, (const unsigned char *) __CA_cert_crt__, __CA_cert_crt_len__, WOLFSSL_FILETYPE_ASN1)) {
                                             __errText__ = "wolfSSL_CTX_load_verify_buffer failed";
-                                            cout << ( dmesgQueue << "[tlsConnection] " "wolfSSL_CTX_load_verify_buffer failed" );
+                                            lstd::cout << ( dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "wolfSSL_CTX_load_verify_buffer failed" );
                                         }
-                                        // cout << ( dmesgQueue << "[tlsConnection] " << fullFileName << " loaded" );
+                                        // lstd::cout << ( dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " << fullFileName << " loaded" );
                                         // continue
 
                                     } else {
                                         __errText__ = "can't read trusted /etc/ssl/ca-trust/*.crt CA certificates";
-                                        cout << ( dmesgQueue << "[tlsConnection] " "can't read " << fullFileName );
+                                        lstd::cout << ( dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "can't read " << fullFileName );
                                     }
                                     // free (__CA_cert_crt__);
                                     heap_caps_free (__CA_cert_crt__); 
                                 } else {
                                     __errText__ = "out of memory";
-                                    dmesgQueue << "[tlsConnection] " "out of memory, couldn't allocate " << f.size () << " bytes";
-                                    cout << "[tlsConnection] " "out of memory, couldn't allocate " << f.size () << " bytes" " [" << __FILE__ << ", " << __LINE__ << ", " << __func__ << "]\r\n";
+                                    dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "out of memory, couldn't allocate " << f.size () << " bytes";
+                                    lstd::cout << "[tlsConnection.h," << __LINE__ << "] " "out of memory, couldn't allocate " << f.size () << " bytes" " [" << __FILE__ << ", " << __LINE__ << ", " << __func__ << "]\r\n";
                                 }
                                 f.close ();
                             } else {
                                 __errText__ = "can't read trusted /etc/ssl/ca-trust/*.crt CA certificates";
-                                cout << ( dmesgQueue << "[tlsConnection] " "can't read " << fullFileName );
+                                lstd::cout << ( dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "can't read " << fullFileName );
                                 return;
                             }
                         }
@@ -360,8 +360,8 @@ Edit/view: https://cascii.app/e83d5
             __ssl__ = wolfSSL_new (__ctx__);
             if (!__ssl__) {
                 __errText__ = "wolfSSL_new failed";
-                dmesgQueue << "[tlsConn] " "wolfSSL_new failed";
-                Serial.printf ("[tlsConn] " "wolfSSL_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);            
+                dmesgQueue << "[tlsConnection.h," << __LINE__ << "] " "wolfSSL_new failed";
+                // Serial.printf ("[tlsConn] " "wolfSSL_new failed" " free=%u largest=%u min=%u %s, %i, %s\n", heap_caps_get_free_size (MALLOC_CAP_DEFAULT), heap_caps_get_largest_free_block (MALLOC_CAP_DEFAULT), heap_caps_get_minimum_free_size (MALLOC_CAP_DEFAULT), __FILE__, __LINE__, __func__);            
                 return;
             }
 
@@ -390,7 +390,7 @@ Edit/view: https://cascii.app/e83d5
             int err = wolfSSL_get_error (__ssl__, ret);
             // wolfSSL_ERR_error_string (err, wc_error_message);
             __errText__ = "wolfSSL_accept failed";
-            cout << "[tlsConn] " "wolfSSL_accept failed: " << err << endl;
+            lstd::cout << "[tlsConn] " "wolfSSL_accept failed: " << err << lstd::endl;
             return false;
         }
 
@@ -409,7 +409,7 @@ Edit/view: https://cascii.app/e83d5
             int err = wolfSSL_get_error (__ssl__, ret);
             // wolfSSL_ERR_error_string (err, wc_error_message);
             __errText__ = "wolfSSL_connect failed";
-            cout << "[tlsConn] " "wolfSSL_connect failed: " << err << endl;
+            lstd::cout << "[tlsConn] " "wolfSSL_connect failed: " << err << lstd::endl;
             return false;
         }
 
@@ -440,7 +440,7 @@ Edit/view: https://cascii.app/e83d5
             int err = wolfSSL_get_error (__ssl__, received);
             // wolfSSL_ERR_error_string (err, wc_error_message);
             __errText__ = "wolfSSL_read failed";
-            cout << "[tlsConn] " "wolfSSL_read failed: " << err << endl;
+            lstd::cout << "[tlsConn] " "wolfSSL_read failed: " << err << lstd::endl;
         } else {
             __errText__ = "";
         }
@@ -463,7 +463,7 @@ Edit/view: https://cascii.app/e83d5
                 int err = wolfSSL_get_error (__ssl__, receivedThisTime);
                 // wolfSSL_ERR_error_string (err, wc_error_message);
                 __errText__ = "wolfSSL_read failed";
-                cout << "[tlsConn] " "wolfSSL_read failed: " << err << endl;
+                lstd::cout << "[tlsConn] " "wolfSSL_read failed: " << err << lstd::endl;
                 return receivedThisTime;
             } else {
                 __errText__ = "";
@@ -495,7 +495,7 @@ Edit/view: https://cascii.app/e83d5
                 int err = wolfSSL_get_error (__ssl__, sentThisTime);
                 // wolfSSL_ERR_error_string (err, wc_error_message);
                 __errText__ = "wolfSSL_write failed";
-                cout << "[tlsConn] " "wolfSSL_write failed: " << err << endl;
+                lstd::cout << "[tlsConn] " "wolfSSL_write failed: " << err << lstd::endl;
                 return sentThisTime;
             } else {
                 __errText__ = "";

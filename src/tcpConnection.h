@@ -10,8 +10,8 @@
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -153,6 +153,8 @@ Edit/view: https://cascii.app/e83d5
             inline void setIdleTimeout (time_t seconds) __attribute__((always_inline)) { __idleTimeout__ = seconds; }
             inline void stillActive () __attribute__((always_inline)) { __lastActive__ = millis (); }
             inline bool idleTimeout () __attribute__((always_inline)) { return __idleTimeout__ == 0 ? 0 : (millis () - __lastActive__ > __idleTimeout__ * 1000); }
+
+            virtual const char *cipherName () { return "None"; }
 
         protected:
             int __connectionSocket__ = -1;

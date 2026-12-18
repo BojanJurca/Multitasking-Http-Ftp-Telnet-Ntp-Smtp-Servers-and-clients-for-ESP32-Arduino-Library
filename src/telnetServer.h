@@ -5,13 +5,13 @@
     This file is part of Multitasking Esp32 HTTP FTP Telnet servers for Arduino project: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    Oct 10, 2026, Bojan Jurca
+    Nov 26, 2026, Bojan Jurca
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -63,8 +63,8 @@ Edit/view: https://cascii.app/e83d5
 
 
         #include "tcpServer.h"
-        #include <ostream.hpp>
-        #include <Cstring.hpp> 
+        #include <ostream.h>
+        #include <Cstring.h>
         #include <dmesg.hpp>
         #include <esp_task_wdt.h>
         #include <esp_wifi.h>
@@ -338,10 +338,10 @@ Edit/view: https://cascii.app/e83d5
                 #include "smtpClient.h"
         #endif
         #if TELNET_TREE_COMMAND == 1
-                #include <queue.hpp>   	            // for tree command only, // include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
+                #include <queue.h>   	                // for tree command only, // include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
         #endif
         #if TELNET_VI_COMMAND == 1
-                #include <vector.hpp>               // for vi command only, include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
+                #include <deque.h>                      // for vi command only, include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
         #endif
         #if TELNET_DIGITAL_READ_COMMAND == 1
                 #include <driver/gpio.h>
@@ -353,9 +353,9 @@ Edit/view: https://cascii.app/e83d5
 
         #ifndef TELNET_CONNECTION_STACK_SIZE
                 #ifdef __THREAD_SAFE_FS__
-                        #define TELNET_CONNECTION_STACK_SIZE (7 * 1024 + 512)
+                        #define TELNET_CONNECTION_STACK_SIZE (8 * 1024 + 512)
                 #else
-                        #define TELNET_CONNECTION_STACK_SIZE (6 * 1024 + 512)
+                        #define TELNET_CONNECTION_STACK_SIZE (7 * 1024 + 512)
                 #endif
         #endif
 
@@ -440,12 +440,12 @@ Edit/view: https://cascii.app/e83d5
                                         #ifdef __THREAD_SAFE_FS__
                                                 threadSafeFS::FS *__fileSystem__ = NULL;
                                         #endif
-                                        Cstring<255> (*__getUserHomeDirectory__) (const Cstring<64>& userName, const Cstring<64>& password);
+                                        lstd::Cstring<255> (*__getUserHomeDirectory__) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password);
                                         String (*__telnetCommandHandlerCallback__) (int argc, char *argv[], telnetConnection_t *tcn);
-                                        Cstring<64>  __userName__;
-                                        Cstring<255> __homeDirectory__;
+                                        lstd::Cstring<64>  __userName__;
+                                        lstd::Cstring<255> __homeDirectory__;
                                         #ifdef __THREAD_SAFE_FS__
-                                                Cstring<255> __workingDirectory__;
+                                                lstd::Cstring<255> __workingDirectory__;
                                         #endif
 
                                         static UBaseType_t __lastHighWaterMark__;
@@ -461,7 +461,7 @@ Edit/view: https://cascii.app/e83d5
 
                                 #ifdef __THREAD_SAFE_FS__
                                         telnetConnection_t (    threadSafeFS::FS& fileSystem,                                                                    // file system that FTP server would use
-                                                                Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+                                                                lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                                                                 int connectionSocket,                                                                       // socket number
                                                                 char *clientIP,                                                                             // client's IP
                                                                 char *serverIP,                                                                             // server's IP (the address to which the connection arrived)
@@ -469,7 +469,7 @@ Edit/view: https://cascii.app/e83d5
                                                         );
                                 #endif
 
-                                        telnetConnection_t (    Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+                                        telnetConnection_t (    lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                                                                 int connectionSocket,                                                                       // socket number
                                                                 char *clientIP,                                                                             // client's IP
                                                                 char *serverIP,                                                                             // server's IP (the address to which the connection arrived)
@@ -492,7 +492,7 @@ Edit/view: https://cascii.app/e83d5
                         private:
 
                                 void __runConnectionTask__ ();
-                                Cstring<300> __internalCommandHandler__ (int argc, char *argv []);
+                                lstd::Cstring<300> __internalCommandHandler__ (int argc, char *argv []);
 
                                 // internal command handlers
                                 const char *__help__ ();
@@ -500,13 +500,13 @@ Edit/view: https://cascii.app/e83d5
                                         const char *__clear__ ();
                                 #endif
                                 #if TELNET_UNAME_COMMAND == 1
-                                        Cstring<300> __uname__ ();
+                                        lstd::Cstring<300> __uname__ ();
                                 #endif
                                 #if TELNET_FREE_COMMAND == 1
                                         const char *__free__ (unsigned long delaySeconds);
                                 #endif
                                 #if TELNET_NOHUP_COMMAND == 1
-                                        Cstring<300> __nohup__ (long timeOutSeconds);
+                                        lstd::Cstring<300> __nohup__ (long timeOutSeconds);
                                 #endif
                                 #if TELNET_REBOOT_COMMAND == 1
                                         const char *__reboot__ (bool softReboot);
@@ -515,20 +515,20 @@ Edit/view: https://cascii.app/e83d5
                                         const char *__dmesg__ (bool follow, bool trueTime);
                                 #endif
                                 #if TELNET_SENSORS_COMMAND == 1
-                                        Cstring<300> __sensors__ ();
+                                        lstd::Cstring<300> __sensors__ ();
                                 #endif
                                 #if TELNET_QUIT_COMMAND == 1
                                         const char *__quit__ ();
                                 #endif
                                 #if TELNET_UPTIME_COMMAND == 1
-                                        Cstring<300> __uptime__ ();
+                                        lstd::Cstring<300> __uptime__ ();
                                 #endif
                                 #if TELNET_DATE_COMMAND == 1 || TELNET_NTPDATE_COMMAND == 1
-                                        Cstring<300> __getDateTime__ ();
-                                        Cstring<300> __setDateTime__ (char *dt);
+                                        lstd::Cstring<300> __getDateTime__ ();
+                                        lstd::Cstring<300> __setDateTime__ (char *dt);
                                 #endif
                                 #if TELNET_NTPDATE_COMMAND == 1
-                                        Cstring<300> __ntpdate__ (char *ntpServer = NULL);
+                                        lstd::Cstring<300> __ntpdate__ (char *ntpServer = NULL);
                                 #endif
                                 #if TELNET_CRONTAB_COMMAND == 1
                                         const char *__cronTab__ ();
@@ -536,7 +536,7 @@ Edit/view: https://cascii.app/e83d5
                                 #if TELNET_PING_COMMAND == 1
                                         const char *__ping__ (const char *pingTarget);
                                 #endif
-                                Cstring<17> __mac_ntos__ (byte *mac, byte macLength = 6);
+                                lstd::Cstring<17> __mac_ntos__ (byte *mac, byte macLength = 6);
                                 #if TELNET_IFCONFIG_COMMAND == 1
                                         const char *__ifconfig__ ();
                                 #endif
@@ -547,7 +547,7 @@ Edit/view: https://cascii.app/e83d5
                                         const char *__netstat__ (unsigned long delaySeconds);
                                 #endif
                                 #if TELNET_KILL_COMMAND == 1
-                                        Cstring<300> __kill__ (int sockfd);
+                                        lstd::Cstring<300> __kill__ (int sockfd);
                                 #endif
                                 #if TELNET_CURL_COMMAND == 1 or TELNET_CURL_COMMAND == 2
                                         const char *__curl__ (const char *method, char *url, bool verifyServerCertificate);
@@ -559,38 +559,38 @@ Edit/view: https://cascii.app/e83d5
                                         const char *__tree__ (char *directoryName);
                                 #endif
                                 #if TELNET_FSINFO_COMMAND == 1
-                                        Cstring<300> __fsinfo__ ();
+                                        lstd::Cstring<300> __fsinfo__ ();
                                 #endif
                                 #if TELNET_MKDIR_COMMAND == 1
-                                        Cstring<300> __mkdir__ (char *directoryName);
+                                        lstd::Cstring<300> __mkdir__ (char *directoryName);
                                 #endif
                                 #if TELNET_RMDIR_COMMAND == 1
-                                        Cstring<300> __rmdir__ (char *directoryName);
+                                        lstd::Cstring<300> __rmdir__ (char *directoryName);
                                 #endif
                                 #if TELNET_CD_COMMAND == 1
-                                        Cstring<300> __cd__ (const char *directoryName);
+                                        lstd::Cstring<300> __cd__ (const char *directoryName);
                                 #endif
                                 #if TELNET_PWD_COMMAND == 1
-                                        Cstring<300> __pwd__ ();
+                                        lstd::Cstring<300> __pwd__ ();
                                 #endif
                                 #if TELNET_CAT_COMMAND == 1
-                                        Cstring<300> __catFileToClient__ (char *fileName);
-                                        Cstring<300> __catClientToFile__ (char *fileName);
+                                        lstd::Cstring<300> __catFileToClient__ (char *fileName);
+                                        lstd::Cstring<300> __catClientToFile__ (char *fileName);
                                 #endif
                                 #if TELNET_VI_COMMAND == 1
-                                        Cstring<300> __vi__ (char *fileName);
+                                        lstd::Cstring<300> __vi__ (char *fileName);
                                 #endif
                                 #if TELNET_CP_COMMAND == 1
-                                        Cstring<300> __cp__ (char *src, char *dst);
+                                        lstd::Cstring<300> __cp__ (char *src, char *dst);
                                 #endif
                                 #if TELNET_RM_COMMAND == 1
-                                        Cstring<300> __rm__ (char *fileName);
+                                        lstd::Cstring<300> __rm__ (char *fileName);
                                 #endif
                                 #if TELNET_LSOF_COMMAND == 1
-                                        Cstring<300> __lsof__ ();
+                                        lstd::Cstring<300> __lsof__ ();
                                 #endif
                                 #if TELNET_DIGITAL_READ_COMMAND == 1
-                                        Cstring<300> __digitalRead__ (bool follow, byte GPIOS [TELNET_SESSION_MAX_ARGC], byte count);
+                                        lstd::Cstring<300> __digitalRead__ (bool follow, byte GPIOS [TELNET_SESSION_MAX_ARGC], byte count);
                                 #endif                 
                         };
 
@@ -599,21 +599,21 @@ Edit/view: https://cascii.app/e83d5
                         #ifdef __THREAD_SAFE_FS__
                                 threadSafeFS::FS *__fileSystem__ = NULL;
                         #endif
-                        Cstring<255> (*__getUserHomeDirectory__) (const Cstring<64>& userName, const Cstring<64>& password) = NULL;
+                        lstd::Cstring<255> (*__getUserHomeDirectory__) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password) = NULL;
                         String (*__telnetCommandHandlerCallback__) (int argc, char *argv [], telnetConnection_t *tcn); // will be initialized in constructor
 
                 public:
 
                         #ifdef __THREAD_SAFE_FS__
                                 telnetServer_t (threadSafeFS::FS& fileSystem,                                                                    // file system that FTP server would use
-                                                Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password) = NULL,
+                                                lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password) = NULL,
                                                 String (*telnetCommandHandlerCallback) (int argc, char *argv [], telnetConnection_t *tcn) = NULL,       // telnetCommadHandlerCallback function provided by calling program
                                                 int serverPort = 23,                                                                                    // Telnet server port
                                                 bool (*firewallCallback) (char *clientIP, char *serverIP) = NULL,                                       // a reference to callback function that will be celled when new connection arrives 
                                                 bool runListenerInItsOwnTask = true);                                                                   // a calling program may repeatedly call accept itself to save some memory tat listener task would use
                         #endif
 
-                                telnetServer_t (Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password) = NULL,
+                                telnetServer_t (lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password) = NULL,
                                                 String (*telnetCommandHandlerCallback) (int argc, char *argv [], telnetConnection_t *tcn) = NULL,       // telnetCommadHandlerCallback function provided by calling program
                                                 int serverPort = 23,                                                                                    // Telnet server port
                                                 bool (*firewallCallback) (char *clientIP, char *serverIP) = NULL,                                       // a reference to callback function that will be celled when new connection arrives 
@@ -635,7 +635,7 @@ Edit/view: https://cascii.app/e83d5
 
         #ifdef __THREAD_SAFE_FS__
                 telnetServer_t::telnetConnection_t::telnetConnection_t (threadSafeFS::FS& fileSystem,
-                                                                        Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+                                                                        lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                                                                         int connectionSocket,
                                                                         char *clientIP,
                                                                         char *serverIP,
@@ -647,7 +647,7 @@ Edit/view: https://cascii.app/e83d5
                 }
         #endif
 
-                telnetServer_t::telnetConnection_t::telnetConnection_t (Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+                telnetServer_t::telnetConnection_t::telnetConnection_t (lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                                                                         int connectionSocket,
                                                                         char *clientIP,
                                                                         char *serverIP,
@@ -663,11 +663,11 @@ Edit/view: https://cascii.app/e83d5
                 }
 
         #ifdef __THREAD_SAFE_FS__
-                char *telnetServer_t::telnetConnection_t::getHomeDirectory () { return __homeDirectory__; }
-                char *telnetServer_t::telnetConnection_t::getWorkingDirectory () { return __workingDirectory__; }
+                char *telnetServer_t::telnetConnection_t::getHomeDirectory () { return __homeDirectory__.c_str(); }
+                char *telnetServer_t::telnetConnection_t::getWorkingDirectory () { return __workingDirectory__.c_str(); }
         #endif
 
-        char *telnetServer_t::telnetConnection_t::getUserName () { return __userName__; }
+        char *telnetServer_t::telnetConnection_t::getUserName () { return __userName__.c_str(); }
         uint16_t telnetServer_t::telnetConnection_t::getClientWindowWidth () { return __clientWindowWidth__; }
         uint16_t telnetServer_t::telnetConnection_t::getClientWindowHeight () { return __clientWindowHeight__; }
 
@@ -739,9 +739,9 @@ Edit/view: https://cascii.app/e83d5
                                                                         continue;
                                                         case __DO__:    if (recvBlock (&c, 1) <= 0) return 0;
                                                                         if (c == __CHARSET__) {
-                                                                                int i = sendString ((char *) IAC SB CHARSET REQUEST "UTF-8" IAC SE);
+                                                                                int i = sendString (IAC SB CHARSET REQUEST "UTF-8" IAC SE);
                                                                                 if (i <= 0) {
-                                                                                        cout << ( dmesgQueue << "[telnetConn] " "send error: " << errno << " " << strerror (errno) );
+                                                                                        lstd::cout << ( dmesgQueue << "[telnetServer.h," << __LINE__ << "] " "send error: " << errno << " " << strerror (errno) );
                                                                                 }
                                                                         }
                                                         default:        // ignore
@@ -839,6 +839,7 @@ Edit/view: https://cascii.app/e83d5
         void telnetServer_t::telnetConnection_t::__runConnectionTask__ () {
 
         // ----- this is where Telnet connection starts, the socket is already opened -----
+                delay (250); // if the first send comes before the client manages to clear the screen the cursor is not positioned correctly at startup
 
                 if (__getUserHomeDirectory__ == NULL) { // if no user management
 
@@ -860,20 +861,20 @@ Edit/view: https://cascii.app/e83d5
                         sprintf (__cmdLine__, IAC WILL ECHO IAC WILL SUPPRESS_GO_AHEAD IAC DO NAWS HOSTNAME " says hello to %s, please login.\r\nuser: ", getClientIP ());
                         if (sendString (__cmdLine__) <= 0) 
                                 return;
-                        if (recvLine (__userName__, 64) != 13)
+                        if (recvLine (__userName__.c_str(), 64) != 13)
                                 return; 
-                        Cstring<64> password;
+                        lstd::Cstring<64> password;
                         __echo__ = false;
                         if (sendString ("password: ") <= 0)
                                 return;
-                        if (recvLine (password, 64) != 13)
+                        if (recvLine (password.c_str(), 64) != 13)
                                 return;
                         __echo__ = true;
 
                         // check user name and password and get user's home directory, prepare Telnet session variables
                         __homeDirectory__ = __getUserHomeDirectory__ (__userName__, password);
                         if (__homeDirectory__ == "") {
-                                cout << (dmesgQueue << "[telnetConn] " "login denyed for " << __userName__ );
+                                lstd::cout << (dmesgQueue << "[telnetServer.h," << __LINE__ << "] " "login denyed for " << __userName__ );
                                 sendString ("\r\nUsername and/or password incorrect");
                                 delay (100);
                                 return;
@@ -884,7 +885,7 @@ Edit/view: https://cascii.app/e83d5
                         __prompt__ = __userName__ == "root" ? '#' : '$';
 
                 }
-                cout << (dmesgQueue << "[telnetConn] " << __userName__ << " logged in" );
+                lstd::cout << (dmesgQueue << "[telnetServer.h," << __LINE__ << "] " << __userName__ << " logged in" );
 
                 sprintf (__cmdLine__, "\r\nWelcome %s, use \"help\" to display available commands.\r\n\n", (char *) __userName__);
                 if (sendString (__cmdLine__) <= 0)
@@ -954,12 +955,12 @@ Edit/view: https://cascii.app/e83d5
                                                 } else {
 
                                                         // __telnetCommandHandlerCallback__ returned "" - handle the command internally
-                                                        Cstring<300> s = __internalCommandHandler__ (argc, argv);
+                                                        lstd::Cstring<300> s = __internalCommandHandler__ (argc, argv);
 
                                                         if (getSocket () == -1) 
                                                         goto endConnection; // in case of quit - quit command closes the socket itself
                                                         if (s != "") { 
-                                                        if (sendString (s) <= 0) 
+                                                        if (sendString (s.c_str()) <= 0) 
                                                                 goto endConnection;
                                                         } else {
                                                         if (sendString ("Invalid command, use \"help\" to display available commands") <= 0) 
@@ -985,7 +986,7 @@ Edit/view: https://cascii.app/e83d5
                         // check how much stack did we use
                         UBaseType_t highWaterMark = uxTaskGetStackHighWaterMark (NULL);
                         if (__lastHighWaterMark__ > highWaterMark) {
-                                cout << (dmesgQueue << "[telnetConn] " "new Telnet connection stack high water mark reached: " << highWaterMark << " bytes not used" );
+                                lstd::cout << (dmesgQueue << "[telnetServer.h," << __LINE__ << "] " "new Telnet connection stack high water mark reached: " << highWaterMark << " B not used" );
                                 __lastHighWaterMark__ = highWaterMark;
                         }
 
@@ -998,15 +999,15 @@ Edit/view: https://cascii.app/e83d5
                 __telnetCommandHandlerCallback__ (1, &sessionState, this);
 
                 if (__prompt__) 
-                        cout << (dmesgQueue << "[telnetConn] " << __userName__ << " logged out" ); // if prompt is set, we know that login was successful
+                        lstd::cout << (dmesgQueue << "[telnetServer.h," << __LINE__ << "] " << __userName__ << " logged out" ); // if prompt is set, we know that login was successful
 
         // ----- this is where Telnet connection ends, the socket will be closed upon return -----
 
         }
 
         // converts binary MAC address to text
-        Cstring<17> telnetServer_t::telnetConnection_t::__mac_ntos__ (byte *mac, byte macLength) {
-                Cstring<17> s;
+        lstd::Cstring<17> telnetServer_t::telnetConnection_t::__mac_ntos__ (byte *mac, byte macLength) {
+                lstd::Cstring<17> s;
                 char c [3];
                 for (byte i = 0; i < macLength; i++) {
                         sprintf (c, "%02x", *(mac ++));
@@ -1017,7 +1018,7 @@ Edit/view: https://cascii.app/e83d5
                 return s;
         }
 
-        Cstring<300> telnetServer_t::telnetConnection_t::__internalCommandHandler__ (int argc, char *argv []) {
+        lstd::Cstring<300> telnetServer_t::telnetConnection_t::__internalCommandHandler__ (int argc, char *argv []) {
                 #define telnetArgv0Is(X) (argc > 0 && !strcmp (argv [0], X))
                 #define telnetArgv1Is(X) (argc > 1 && !strcmp (argv [1], X))
       
@@ -1146,11 +1147,11 @@ Edit/view: https://cascii.app/e83d5
 
                 #if TELNET_KILL_COMMAND == 1
                         else if (telnetArgv0Is ("kill"))        { 
-                                                                        if (!strcmp (__userName__, "root")) {
+                                                                        if (__userName__ != "root") {
                                                                                 if (argc == 2) {
                                                                                         int n = atoi (argv [1]); if (n >= LWIP_SOCKET_OFFSET && n < LWIP_SOCKET_OFFSET + MEMP_NUM_NETCONN) return __kill__ (n);
                                                                                 }
-                                                                                return Cstring<300> ("Wrong syntax, use kill <socket>   (where ") + Cstring<300> (LWIP_SOCKET_OFFSET) + " <= socket <= " + Cstring<64> (LWIP_SOCKET_OFFSET + MEMP_NUM_NETCONN - 1) + ")";
+                                                                                return lstd::Cstring<300> ("Wrong syntax, use kill <socket>   (where ") + lstd::Cstring<300> (LWIP_SOCKET_OFFSET) + " <= socket <= " + lstd::Cstring<64> (LWIP_SOCKET_OFFSET + MEMP_NUM_NETCONN - 1) + ")";
                                                                         }
                                                                         else return "Only root may close sockets";
                                                                 }
@@ -1227,7 +1228,7 @@ Edit/view: https://cascii.app/e83d5
 
                 #if TELNET_LS_COMMAND == 1
                         else if (telnetArgv0Is ("ls"))          {
-                                                                        if (argc == 1)  return __ls__ (__workingDirectory__);
+                                                                        if (argc == 1)  return __ls__ (__workingDirectory__.c_str());
                                                                         if (argc == 2)  return __ls__ (argv [1]);
                                                                                         return "Wrong syntax, use ls [<directoryName>]";
                                                                 }
@@ -1235,7 +1236,7 @@ Edit/view: https://cascii.app/e83d5
 
                 #if TELNET_TREE_COMMAND == 1
                         else if (telnetArgv0Is ("tree"))        {
-                                                                        if (argc == 1)  return __tree__ (__workingDirectory__); 
+                                                                        if (argc == 1)  return __tree__ (__workingDirectory__.c_str()); 
                                                                         if (argc == 2)  return __tree__ (argv [1]); 
                                                                                         return "Wrong syntax, use tree [<directoryName>]";
                                                                 }
@@ -1279,7 +1280,7 @@ Edit/view: https://cascii.app/e83d5
                                                                                 time_t seconds;
                                                                                 seconds = getIdleTimeout ();
                                                                                 setIdleTimeout (0); // infinite
-                                                                                cstring s = __vi__ (argv [1]);
+                                                                                lstd::Cstring s = __vi__ (argv [1]);
                                                                                 setIdleTimeout (seconds);
                                                                                 return s;
                                                                         }
@@ -1333,7 +1334,7 @@ Edit/view: https://cascii.app/e83d5
 
         #ifdef __THREAD_SAFE_FS__
                 telnetServer_t::telnetServer_t (threadSafeFS::FS& fileSystem,
-                                                Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+                                                lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                                                 String (*telnetCommandHandlerCallback) (int argc, char *argv [], telnetConnection_t *tcn),
                                                 int serverPort,
                                                 bool (*firewallCallback) (char *clientIP, char *serverIP),
@@ -1345,7 +1346,7 @@ Edit/view: https://cascii.app/e83d5
                 }
         #endif
 
-                telnetServer_t::telnetServer_t (Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+                telnetServer_t::telnetServer_t (lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                                                 String (*telnetCommandHandlerCallback) (int argc, char *argv [], telnetConnection_t *tcn),
                                                 int serverPort,
                                                 bool (*firewallCallback) (char *clientIP, char *serverIP),
@@ -1357,7 +1358,6 @@ Edit/view: https://cascii.app/e83d5
 
         tcpConnection_t *telnetServer_t::__createConnectionInstance__ (int connectionSocket, char *clientIP, char *serverIP) {
                 #define telnetServiceUnavailableReply "Telnet service is currently unavailable.\r\nFree heap: %lu bytes\r\nMax free heap in one block: %u bytes\r\n"
-
                 telnetConnection_t *connection;
                 
                 #ifdef __THREAD_SAFE_FS__
@@ -1383,13 +1383,19 @@ Edit/view: https://cascii.app/e83d5
                 #endif
 
                 if (!connection) {
-                        cout << ( dmesgQueue << "[telnetServer] " "can't create connection instance, out of memory" );
+                        lstd::cout << ( dmesgQueue << "[telnetServer.h," << __LINE__ << "] " "can't create connection instance, out of memory" );
                         char s [128];
                         sprintf (s, telnetServiceUnavailableReply, esp_get_free_heap_size (), heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL));
                         xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
-                        send (connectionSocket, s, strlen (s), 0);
-                        close (connectionSocket); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
+                                send (connectionSocket, s, strlen (s), 0);
+                                close (connectionSocket); // normally tcpConnection would do this but if it is not created we have to do it here since the connection was not created
                         xSemaphoreGive (getLwIpMutex ());
+                        return NULL;
+                }
+
+                if (connection->errNo ()) {
+                        lstd::cout << ( dmesgQueue << "[telnetServer.h," << __LINE__ << "] " "can't create connection instance, " << connection->errText () );
+                        delete connection;
                         return NULL;
                 }
 
@@ -1412,7 +1418,7 @@ Edit/view: https://cascii.app/e83d5
                                                                         vTaskDelete (NULL); // it is connection's responsibility to close itself
                                                                    }
                                                 , "telnetConn", TELNET_CONNECTION_STACK_SIZE, connection, tskNORMAL_PRIORITY, NULL)) {
-                        cout << ( dmesgQueue << "[telnetServer] " "can't create connection task, out of memory" );
+                        lstd::cout << ( dmesgQueue << "[telnetServer.h," << __LINE__ << "] " "can't create connection task, running tasks: " << uxTaskGetNumberOfTasks () << ", max free block: " << heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL) );
 
                         char s [128];
                         sprintf (s, telnetServiceUnavailableReply, esp_get_free_heap_size (), heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL));
@@ -1566,8 +1572,8 @@ Edit/view: https://cascii.app/e83d5
 
         #if TELNET_UNAME_COMMAND == 1 
                 #include "version_of_servers.h"
-                Cstring<300> telnetServer_t::telnetConnection_t::__uname__ () { 
-                        Cstring<300> retVal;
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__uname__ () { 
+                        lstd::Cstring<300> retVal;
                         snprintf (
                                 retVal.c_str (), 300,
                                 HOSTNAME "\r\n"
@@ -1622,9 +1628,9 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_NOHUP_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__nohup__ (long timeOutSeconds) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__nohup__ (long timeOutSeconds) {
                         setIdleTimeout (timeOutSeconds);
-                        return timeOutSeconds ? Cstring<300> ("The connection timeout is ") + Cstring<300> (timeOutSeconds) + " seconds" : "The connection timeout is infinite";
+                        return timeOutSeconds ? lstd::Cstring<300> ("The connection timeout is ") + lstd::Cstring<300> (timeOutSeconds) + " seconds" : "The connection timeout is infinite";
                 }
         #endif
 
@@ -1664,7 +1670,7 @@ Edit/view: https://cascii.app/e83d5
                                         #ifndef __LOCALE_HPP__
                                                 strftime (c, sizeof (c), "[%Y/%m/%d %T] ", &slt);
                                         #else
-                                                Cstring<64> f = "["; f += lc_time_locale->getTimeFormat (); f += "] ";
+                                                lstd::Cstring<64> f = "["; f += lc_time_locale->getTimeFormat (); f += "] ";
                                                 strftime (c, sizeof (c), f, &slt);
                                         #endif
                                 } else {
@@ -1712,7 +1718,7 @@ Edit/view: https://cascii.app/e83d5
                                                         #ifndef __LOCALE_HPP__
                                                                 strftime (c, sizeof (c), "[%Y/%m/%d %T] ", &slt);
                                                         #else
-                                                                Cstring<64> f = "["; f += lc_time_locale->getTimeFormat (); f += "] ";
+                                                                lstd::Cstring<64> f = "["; f += lc_time_locale->getTimeFormat (); f += "] ";
                                                                 strftime (c, sizeof (c), f, &slt);
                                                         #endif
                                                 } else {
@@ -1732,8 +1738,8 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_SENSORS_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__sensors__ () {
-                        Cstring<300> retVal;
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__sensors__ () {
+                        lstd::Cstring<300> retVal;
                         float f = -9999;
 
                         #if CONFIG_IDF_TARGET_ESP32
@@ -1787,8 +1793,8 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_UPTIME_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__uptime__ () {
-                        Cstring<300> s;
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__uptime__ () {
+                        lstd::Cstring<300> s;
                         char c [15];
                         time_t uptime = ntpClient_t ().getUpTime (); // we'll read uptime from ntpClient
                         if (uptime) { // if time is set
@@ -1797,7 +1803,7 @@ Edit/view: https://cascii.app/e83d5
                                         struct tm strTime;
                                         localtime_r (&t, &strTime);
                                         sprintf (c, "%02i:%02i:%02i", strTime.tm_hour, strTime.tm_min, strTime.tm_sec);
-                                        s = Cstring<300> (c) + " up ";     
+                                        s = lstd::Cstring<300> (c) + " up ";     
                                 }
                         } else { // the time is not correctly set, just read how far clock has come untill now
                                 s = "Up ";
@@ -1806,7 +1812,7 @@ Edit/view: https://cascii.app/e83d5
                         int seconds = uptime % 60; uptime /= 60;
                         int minutes = uptime % 60; uptime /= 60;
                         int hours = uptime % 24;   uptime /= 24; // uptime now holds days
-                        if (uptime) s += Cstring<300> ((unsigned long) uptime) + " days, ";
+                        if (uptime) s += lstd::Cstring<300> ((unsigned long) uptime) + " days, ";
                         sprintf (c, "%02i:%02i:%02i", hours, minutes, seconds);
                         s += c;
                         return s;
@@ -1814,7 +1820,7 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_DATE_COMMAND == 1 or TELNET_NTPDATE_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__getDateTime__ () {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__getDateTime__ () {
                         time_t t = time (NULL);
                         if (t < 1600000000) //  1600000000 ~2020
                                 return "The time has not been set yet";
@@ -1829,7 +1835,7 @@ Edit/view: https://cascii.app/e83d5
                         return s;
                 }
 
-                Cstring<300> telnetServer_t::telnetConnection_t::__setDateTime__ (char *dt) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__setDateTime__ (char *dt) {
                         struct tm slt;
                         #ifndef __LOCALE_HPP__
                                 if (strptime (dt, "[%Y/%m/%d %T]", &slt) != NULL)
@@ -1850,7 +1856,7 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_NTPDATE_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__ntpdate__ (char *ntpServer) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__ntpdate__ (char *ntpServer) {
                         const char *e;
                         if (ntpServer)
                                 e = ntpClient_t ().syncTime (ntpServer);
@@ -1869,7 +1875,7 @@ Edit/view: https://cascii.app/e83d5
                                 sendString ("Crontab is empty");
                         } else {
                                 for (int i = 0; i < cronTab.size (); i ++) {
-                                        Cstring<300> s;
+                                        lstd::Cstring<300> s;
                                         char c [27];
                                         if (cronTab [i].second == ANY)          s += " * "; else { sprintf (c, "%2i ", cronTab [i].second);      s += c; }
                                         if (cronTab [i].minute == ANY)          s += " * "; else { sprintf (c, "%2i ", cronTab [i].minute);      s += c; }
@@ -1959,7 +1965,7 @@ Edit/view: https://cascii.app/e83d5
 
         #if TELNET_IFCONFIG_COMMAND == 1
                 const char *telnetServer_t::telnetConnection_t::__ifconfig__ () {
-                        Cstring<600> buf;
+                        lstd::Cstring<600> buf;
 
                         xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
                         struct netif *netif;
@@ -1971,7 +1977,7 @@ Edit/view: https://cascii.app/e83d5
                                 buf += netif->name [1];
                                 buf += netif->num;
                                 buf += + "     hostname: ";
-                                buf += netif->hostname; // no need to check if NULL, Cstring will do this itself
+                                buf += netif->hostname; // no need to check if NULL, lstd::Cstring will do this itself
                                 buf += "\r\n        hwaddr: ";
                                 buf += __mac_ntos__ (netif->hwaddr, netif->hwaddr_len);
                                 // IPv4 address
@@ -1995,14 +2001,14 @@ Edit/view: https://cascii.app/e83d5
                         } // for
                         xSemaphoreGive (getLwIpMutex ());
 
-                        sendString (buf);
+                        sendString (buf.c_str());
                         return "\r";
                 }
         #endif
 
         #if TELNET_IW_COMMAND == 1
                 const char *telnetServer_t::telnetConnection_t::__iw__ () {
-                        Cstring<2048> buf;
+                        lstd::Cstring<2048> buf;
 
                         struct netif *netif;
                         for (netif = netif_list; netif; netif = netif->next) {
@@ -2082,7 +2088,7 @@ Edit/view: https://cascii.app/e83d5
                                 }
                         } // for
 
-                        sendString (buf);
+                        sendString (buf.c_str());
                         return "\r";
                 }
         #endif
@@ -2205,13 +2211,13 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_KILL_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__kill__ (int sockfd) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__kill__ (int sockfd) {
                         xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
                                 int i = ::close (sockfd);
                         xSemaphoreGive (getLwIpMutex ());
                         if (i < 0) {
-                                dmesgQueue << "[telnetConn] close error: " << errno << " " << strerror (errno);
-                                return Cstring<300> ("Error: ") + Cstring<300> (errno) + " " + strerror (errno);
+                                dmesgQueue << "[telnetServer.h," << __LINE__ << "] " "close error: " << errno << " " << strerror (errno);
+                                return lstd::Cstring<300> ("Error: ") + lstd::Cstring<300> (errno) + " " + strerror (errno);
                         }
                         return "Socked closed";
                 }
@@ -2233,10 +2239,13 @@ Edit/view: https://cascii.app/e83d5
                                 server [strlen (server) - 1] = 0;
                                 strcpy (server, server + 1);
                         }
-                        String r = httpClient_t ().httpRequest (server, port, addr, method);
-                        if (!r) 
-                               return "Out of memory";
-                        sendString (r.c_str ());
+
+                        String httpReply;
+                        const char *retVal = httpClient_t ().httpRequest (httpReply, server, port, addr, method);
+                        if (*retVal) // error
+                                return (retVal);
+
+                        sendString (httpReply.c_str ());
                         return "\r"; // different than "" to let the calling function know that the command has been processed
                 }
         #endif
@@ -2292,7 +2301,7 @@ Edit/view: https://cascii.app/e83d5
                 const char *telnetServer_t::telnetConnection_t::__ls__ (char *directoryName) {
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                        return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__.c_str());
                         if (!__fileSystem__->isDirectory (fullPath))                                            return "Invalid directory name";
                         if (!__fileSystem__->userHasRightToAccessDirectory (fullPath, __homeDirectory__))       return "Access denyed";
 
@@ -2303,9 +2312,9 @@ Edit/view: https://cascii.app/e83d5
                         if (!d)                                                 
                                 return "Out of resources";
                         for (threadSafeFS::File f = d.openNextFile (); f; f = d.openNextFile ()) {
-                                Cstring<255> fullFileName = fullPath;
+                                lstd::Cstring<255> fullFileName = fullPath;
                                 if (fullFileName [fullFileName.length () - 1] != '/') fullFileName += '/'; fullFileName += f.name ();
-                                        if (sendString (firstRecord ? __fileSystem__->fileInformation (fullFileName) : Cstring<300> ("\r\n") + __fileSystem__->fileInformation (fullFileName)) <= 0) { 
+                                        if (sendString (firstRecord ? __fileSystem__->fileInformation (fullFileName) : lstd::Cstring<300> ("\r\n") + __fileSystem__->fileInformation (fullFileName)) <= 0) { 
                                         d.close (); 
                                         return "\r"; 
                                 }
@@ -2315,9 +2324,9 @@ Edit/view: https://cascii.app/e83d5
                         */
                         bool firstRecord = true;
                         for (auto f : __fileSystem__->open (fullPath)) {
-                                Cstring<255> fullFileName = fullPath;
+                                lstd::Cstring<255> fullFileName = fullPath;
                                 if (fullFileName [fullFileName.length () - 1] != '/') fullFileName += '/'; fullFileName += f.name ();
-                                        if (sendString (firstRecord ? __fileSystem__->fileInformation (fullFileName) : Cstring<300> ("\r\n") + __fileSystem__->fileInformation (fullFileName)) <= 0) { 
+                                if (sendString((firstRecord ? lstd::Cstring<300>(__fileSystem__->fileInformation(fullFileName.c_str())) : (lstd::Cstring<300>("\r\n") + __fileSystem__->fileInformation(fullFileName.c_str()))).c_str()) <= 0) {
                                         return "\r"; 
                                 }
                                 firstRecord = false;
@@ -2327,17 +2336,17 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_TREE_COMMAND == 1
-                // iteratively scan directory tree, recursion takes too much stack
+                // iteratively scan directory tree, recursion requires too much stack
                 const char *telnetServer_t::telnetConnection_t::__tree__ (char *directoryName) {
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                         return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__.c_str());
                         if (!__fileSystem__->isDirectory (fullPath))                                             return "Invalid directory name";
-                        if (!__fileSystem__->userHasRightToAccessDirectory (fullPath, __homeDirectory__))        return "Access denyed";
+                        if (!__fileSystem__->userHasRightToAccessDirectory (fullPath.c_str(), __homeDirectory__.c_str()))        return "Access denyed";
 
-                        // keep directory names saved in vector for later recursion
-                        queue<Cstring<255>> dirList;
-                        if (dirList.push (fullPath))
+                        // keep directory names saved in queue for later recursion
+                        lstd::queue<lstd::Cstring<255>> dirList;
+                        if (dirList.push (fullPath) != err_ok)
                                 return "Out of memory";
                         bool firstRecord = true;
                         while (dirList.size () != 0) {
@@ -2347,7 +2356,7 @@ Edit/view: https://cascii.app/e83d5
                                 dirList.pop (); // dirList.erase (dirList.begin ());
 
                                 // 2. display directory info
-                                if (sendString (firstRecord ? __fileSystem__->fileInformation (fullPath, true) : Cstring<300> ("\r\n") + __fileSystem__->fileInformation (fullPath, true)) <= 0) 
+                                if (sendString (firstRecord ? __fileSystem__->fileInformation (fullPath.c_str(), true).c_str() : (lstd::Cstring<300> ("\r\n") + __fileSystem__->fileInformation (fullPath.c_str(), true)).c_str()) <= 0) 
                                         return "Out of memory";
                                 firstRecord = false;
 
@@ -2356,7 +2365,7 @@ Edit/view: https://cascii.app/e83d5
                                 threadSafeFS::File d = __fileSystem__->open (fullPath); 
                                 if (!d) return "Out of resources";
                                 for (threadSafeFS::File f = d.openNextFile (); f; f = d.openNextFile ()) {
-                                        Cstring<255> directoryPath = fullPath; 
+                                        lstd::Cstring<255> directoryPath = fullPath; 
                                         if (directoryPath [directoryPath.length () - 1] != '/') 
                                                 directoryPath += '/'; 
                                         directoryPath += f.name ();                       
@@ -2365,22 +2374,23 @@ Edit/view: https://cascii.app/e83d5
                                                 if (dirList.push (directoryPath)) { d.close (); return "Out of memory"; }
                                         } else {
                                                 // output file information
-                                                if (sendString (Cstring<300> ("\r\n") + __fileSystem__->fileInformation (directoryPath, true)) <= 0) { d.close (); return "Out of memory"; }
+                                                if (sendString (lstd::Cstring<300> ("\r\n") + __fileSystem__->fileInformation (directoryPath, true)) <= 0) { d.close (); return "Out of memory"; }
                                         } 
                                 }
                                 d.close ();
                                 */
                                 for (auto f : __fileSystem__->open (fullPath)) {
-                                        Cstring<255> directoryPath = fullPath; 
+                                        lstd::Cstring<255> directoryPath = fullPath; 
                                         if (directoryPath [directoryPath.length () - 1] != '/') 
                                                 directoryPath += '/'; 
                                         directoryPath += f.name ();                       
                                         if (f.isDirectory ()) {
                                                 // save directory name for later recursion
-                                                if (dirList.push (directoryPath)) return "Out of memory";
+                                                if (dirList.push (directoryPath) != err_ok) 
+                                                        return "Out of memory";
                                         } else {
                                                 // output file information
-                                                if (sendString (Cstring<300> ("\r\n") + __fileSystem__->fileInformation (directoryPath, true)) <= 0) return "Out of memory";
+                                                if (sendString ((lstd::Cstring<300> ("\r\n") + __fileSystem__->fileInformation (directoryPath.c_str(), true)).c_str()) <= 0) return "Out of memory";
                                         } 
                                 }
                         }
@@ -2389,11 +2399,11 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_FSINFO_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__fsinfo__ () {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__fsinfo__ () {
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                        return "File system not mounted. You may have to format flash disk first";
 
-                        Cstring<300> retVal;
+                        lstd::Cstring<300> retVal;
                         sprintf (retVal.c_str (), 
                                  "%s mounted:\r\n   free:  %5d KB\r\n   used:  %5d KB\r\n   total: %5d KB", 
                                  __fileSystem__->name (), 
@@ -2406,65 +2416,65 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_MKDIR_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__mkdir__ (char *directoryName) { 
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__mkdir__ (char *directoryName) { 
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                         return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__.c_str());
                         if (fullPath == "")                                                                     return "Invalid directory name";
                         if (!__fileSystem__->userHasRightToAccessDirectory (fullPath, __homeDirectory__))        return "Access denyed";
                         if (__fileSystem__->mkdir (fullPath))                                                    return fullPath + " made";
-                                                                                                                return Cstring<300> ("Can't make ") + fullPath;
+                                                                                                                return lstd::Cstring<300> ("Can't make ") + fullPath;
                 }                    
         #endif
 
         #if TELNET_RMDIR_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__rmdir__ (char *directoryName) { 
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__rmdir__ (char *directoryName) { 
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                         return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__.c_str());
                         if (fullPath == "" || !__fileSystem__->isDirectory (fullPath))                           return "Invalid directory name";
                         if (!__fileSystem__->userHasRightToAccessDirectory (fullPath, __homeDirectory__))        return "Access denyed";
                         if (fullPath == __homeDirectory__)                                                      return "You can't remove your home directory";
                         if (fullPath == __workingDirectory__)                                                   return "You can't remove your working directory";
                 
                         if (__fileSystem__->rmdir (fullPath))                                                    return fullPath + " removed";
-                                                                                                        return Cstring<300> ("Can't remove ") + fullPath;
+                                                                                                        return lstd::Cstring<300> ("Can't remove ") + fullPath;
                 }
         #endif
 
         #if TELNET_CD_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__cd__ (const char *directoryName) { 
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__cd__ (const char *directoryName) { 
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                         return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (directoryName, __workingDirectory__.c_str());
                         if (fullPath == "" || !__fileSystem__->isDirectory (fullPath))                           return "Invalid directory name";
-                        if (!__fileSystem__->userHasRightToAccessDirectory (fullPath, __homeDirectory__))        return "Access denyed";
-                        strcpy (__workingDirectory__, fullPath);                                                return Cstring<300> ("Your working directory is ") + fullPath;
+                        if (!__fileSystem__->userHasRightToAccessDirectory (fullPath.c_str(), __homeDirectory__.c_str()))        return "Access denyed";
+                        strcpy (__workingDirectory__.c_str(), fullPath.c_str());                                                return lstd::Cstring<300> ("Your working directory is ") + fullPath;
                 }
         #endif
 
         #if TELNET_PWD_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__pwd__ () { 
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__pwd__ () { 
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                         return "File system not mounted. You may have to format flash disk first";
                         // remove extra /
-                        Cstring<255> s = __workingDirectory__;
+                        lstd::Cstring<255> s = __workingDirectory__;
                         if (s [s.length () - 1] == '/') s [s.length () - 1] = 0;
                         if (s == "") s = "/"; 
-                                                                                                                return Cstring<300> ("Your working directory is ") + s;
+                                                                                                                return lstd::Cstring<300> ("Your working directory is ") + s;
                 }
         #endif
 
         #if TELNET_CAT_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__catFileToClient__ (char *fileName) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__catFileToClient__ (char *fileName) {
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                        return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (fileName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (fileName, __workingDirectory__.c_str());
                         if (fullPath == "" || !__fileSystem__->isFile (fullPath))                               return "Invalid file name";
-                        if (!__fileSystem__->userHasRightToAccessFile (fullPath, __homeDirectory__))            return "Access denyed";
+                        if (!__fileSystem__->userHasRightToAccessFile (fullPath.c_str(), __homeDirectory__.c_str()))            return "Access denyed";
                         
                         threadSafeFS::File f = __fileSystem__->open (fullPath, FILE_READ); 
-                        if (!f || f.isDirectory ())                                                             return Cstring<300> ("Can't read ") + fullPath;
+                        if (!f || f.isDirectory ())                                                             return lstd::Cstring<300> ("Can't read ") + fullPath;
 
                         char *buff = (char *) malloc (1440);
                         if (!buff)                                                                              return "Out of memory";
@@ -2500,12 +2510,12 @@ Edit/view: https://cascii.app/e83d5
                         return "\r"; // different than "" to let the calling function know that the command has been processed
                 }
 
-                Cstring<300> telnetServer_t::telnetConnection_t::__catClientToFile__ (char *fileName) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__catClientToFile__ (char *fileName) {
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                             return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (fileName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (fileName, __workingDirectory__.c_str());
                         if (fullPath == "" || __fileSystem__->isDirectory (fullPath))                                return "Invalid file name";
-                        if (!__fileSystem__->userHasRightToAccessFile (fullPath, __homeDirectory__))                 return "Access denyed";
+                        if (!__fileSystem__->userHasRightToAccessFile (fullPath.c_str(), __homeDirectory__.c_str()))                 return "Access denyed";
 
                         threadSafeFS::File f = __fileSystem__->open (fullPath, FILE_WRITE);
                         if (f) {
@@ -2517,13 +2527,13 @@ Edit/view: https://cascii.app/e83d5
                                                         return fullPath + " not fully written";
                                                 case 4:     // Ctrl-D or Ctrl-Z
                                                         f.close (); 
-                                                        return Cstring<300> ("\r\n") + fullPath + " written";
+                                                        return lstd::Cstring<300> ("\r\n") + fullPath + " written";
                                                 case 10:    // ignore
                                                         break;
                                                 case 13:    // CR -> CRLF
                                                         if (f.write ((uint8_t *) "\r\n", 2) != 2) { 
                                                                 f.close (); 
-                                                                return Cstring<300> ("Can't write ") + fullPath;
+                                                                return lstd::Cstring<300> ("Can't write ") + fullPath;
                                                         } 
                                                         // echo
                                                         if (sendString ("\r\n") <= 0) return "\r";
@@ -2531,7 +2541,7 @@ Edit/view: https://cascii.app/e83d5
                                                 default:    // character 
                                                         if (f.write ((uint8_t *) &c, 1) != 1) { 
                                                                 f.close (); 
-                                                                return Cstring<300> ("Can't write ") + fullPath;
+                                                                return lstd::Cstring<300> ("Can't write ") + fullPath;
                                                         } 
                                                         // echo
                                                         if (sendBlock (&c, 1) <= 0) return "\r";
@@ -2541,7 +2551,7 @@ Edit/view: https://cascii.app/e83d5
                                 }
                                 f.close ();
                         } else {
-                                return Cstring<300> ("Can't write ") + fullPath;
+                                return lstd::Cstring<300> ("Can't write ") + fullPath;
                         }
                         return "\r";
                 }
@@ -2549,27 +2559,27 @@ Edit/view: https://cascii.app/e83d5
 
         #if TELNET_VI_COMMAND == 1
                 // not really vi but small and simple text editor
-                Cstring<300> telnetServer_t::telnetConnection_t::__vi__ (char *fileName) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__vi__ (char *fileName) {
                         // a good reference for telnet ESC codes: https://en.wikipedia.org/wiki/ANSI_escape_code
                         // and: https://docs.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences
                         if (!__fileSystem__)                                                                    return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                             return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (fileName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (fileName, __workingDirectory__.c_str());
                         if (fullPath == "")                                                                         return "Invalid file name";
-                        if (!__fileSystem__->userHasRightToAccessFile (fullPath, __homeDirectory__))                 return "Access denyed";
+                        if (!__fileSystem__->userHasRightToAccessFile (fullPath.c_str(), __homeDirectory__.c_str()))                 return "Access denyed";
                 
                         // 1. create a new file if it doesn't exist
                         if (!__fileSystem__->isFile (fullPath)) {
                                 threadSafeFS::File f = __fileSystem__->open (fullPath, FILE_WRITE);
                                 if (f.isDirectory ()) { f.close ();                                                     return "Can't edit directory"; }
                                 if (f) { f.close (); if (sendString ("\r\nFile created") <= 0) return "\r"; }
-                                else                                                                                    return Cstring<300> ("Can't create ") + fullPath;
+                                else                                                                                    return lstd::Cstring<300> ("Can't create ") + fullPath;
                         }
                 
                         // 2. read the file content into internal vi data structure (lines of Strings)
                         #define MAX_LINES 9999 // there are 4 places reserved for line numbers on client screen, so MAX_LINES can go up to 9999
                         #define LEAVE_FREE_HEAP 6 * 1024 // always keep at least 6 KB free to other processes so vi command doesn't block everything else from working
-                        vector<String> lines; // vector of Arduino Strings
+                        lstd::deque<String> lines; // deque of Arduino Strings
                         // lines.reserve (1000);
                         bool dirty = false;
                         {
@@ -2614,7 +2624,7 @@ Edit/view: https://cascii.app/e83d5
                                         f.close ();                                                                     return "Can't edit directory";
                                 }
                                 } else {
-                                return Cstring<300> ("Can't read ") + fullPath;
+                                return lstd::Cstring<300> ("Can't read ") + fullPath;
                                 }
                         }    
                         if (!lines.size ()) if (lines.push_back (""))                                               return "Out of memory"; // vi editor (the code below) needs at least 1 (empty) line where text can be entered
@@ -2648,18 +2658,18 @@ Edit/view: https://cascii.app/e83d5
                         bool redrawAllLines = true;
                         bool redrawLineAtCursor = false; 
                         bool redrawFooter = true;
-                        Cstring<64> message = Cstring<64> (" ") + Cstring<64> (lines.size ()) + " lines ";
+                        lstd::Cstring<64> message = lstd::Cstring<64> (" ") + lstd::Cstring<64> (lines.size ()) + " lines ";
                 
                                                 // clear screen
                                                 if (sendString ("\x1b[2J") <= 0) return "\r";  // ESC[2J = clear screen
                 
                         while (true) {
                                 // a. redraw screen 
-                                Cstring<300> s;
+                                lstd::Cstring<300> s;
                         
                                 if (redrawHeader)   { 
                                                         s = "\x1b[H----+"; s.rPad (__clientWindowWidth__ - 26, '-'); s += " Save: Ctrl-S, Exit: Ctrl-X -"; // ESC[H = move cursor home
-                                                        if (sendString (s) <= 0) return "\r";  
+                                                        if (sendString (s.c_str()) <= 0) return "\r";  
                                                         redrawHeader = false;
                                                 }
                                 if (redrawAllLines) {
@@ -2682,9 +2692,9 @@ Edit/view: https://cascii.app/e83d5
                                                                 if (nextScreenLine > 1 && nextScreenLine < __clientWindowHeight__) {
                                                                 // draw nextTextLine at nextScreenLine 
                                                                 if (nextTextLine < lines.size ())
-                                                                        snprintf (s, s.max_size (), "\x1b[%i;0H%4i|", nextScreenLine, nextTextLine + 1);  // display line number - users would count lines from 1 on, whereas program counts them from 0 on
+                                                                        snprintf (s.c_str(), s.max_size (), "\x1b[%i;0H%4i|", nextScreenLine, nextTextLine + 1);  // display line number - users would count lines from 1 on, whereas program counts them from 0 on
                                                                 else
-                                                                        snprintf (s, s.max_size (), "\x1b[%i;0H    |", nextScreenLine);  // line numbers will not be displayed so the user will know where the file ends                                        
+                                                                        snprintf (s.c_str(), s.max_size (), "\x1b[%i;0H    |", nextScreenLine);  // line numbers will not be displayed so the user will know where the file ends                                        
                                                                 // ESC[line;columnH = move cursor to line;column, it is much faster to append line with spaces then sending \x1b[0J (delte from cursor to the end of screen)
                                                                 size_t escCommandLength = s.length ();
                                                                 if (nextTextLine < lines.size ())
@@ -2692,7 +2702,7 @@ Edit/view: https://cascii.app/e83d5
                                                                         s += lines [nextTextLine].c_str () + textScrollX;
                                                                 s.rPad (__clientWindowWidth__ + escCommandLength, ' ');
                                                                 s.erase (__clientWindowWidth__ - 5 + escCommandLength);
-                                                                if (sendString (s) <= 0) return "\r";
+                                                                if (sendString (s.c_str()) <= 0) return "\r";
                                                                 }
                                                         }
                                                         if (topReached && bottomReached) redrawAllLines = false; // if we have drown all the lines we don't have to run this code again 
@@ -2701,32 +2711,32 @@ Edit/view: https://cascii.app/e83d5
                                 } else if (redrawLineAtCursor) {
                                                         // calculate screen line from text cursor position
                                                         // ESC[line;columnH = move cursor to line;column (columns go from 1 to clientWindowsColumns - inclusive), it is much faster to append line with spaces then sending \x1b[0J (delte from cursor to the end of screen)
-                                                        snprintf (s, s.max_size (), "\x1b[%i;6H", textCursorY + 2 - textScrollY);
+                                                        snprintf (s.c_str(), s.max_size (), "\x1b[%i;6H", textCursorY + 2 - textScrollY);
                                                         size_t escCommandLength = s.length ();
                                                         if (lines [textCursorY].length () >= textScrollX)
                                                         s += lines [textCursorY].c_str () + textScrollX;
                                                         s.rPad (__clientWindowWidth__ + escCommandLength, ' ');
                                                         s.erase (__clientWindowWidth__ - 5 + escCommandLength);
-                                                        if (sendString (s) <= 0) return "\r"; 
+                                                        if (sendString (s.c_str()) <= 0) return "\r"; 
                                                         redrawLineAtCursor = false;
                                                 }
                                 if (redrawFooter)   {                                  
-                                                        snprintf (s, s.max_size (), "\x1b[%i;0H----+", __clientWindowHeight__);
+                                                        snprintf (s.c_str(), s.max_size (), "\x1b[%i;0H----+", __clientWindowHeight__);
                                                         s.rPad (__clientWindowWidth__ + s.length () - 5, '-');                                  
-                                                        if (sendString (s) <= 0) return "\r";
+                                                        if (sendString (s.c_str()) <= 0) return "\r";
                                                         redrawFooter = false;
                                                 }
                                 if (message != "")  {
                                                         snprintf (s.c_str (), s.max_size (), "\x1b[%i;2H%s", __clientWindowHeight__, message.c_str ());
-                                                        if (sendString (s) <= 0) return "\r"; 
+                                                        if (sendString (s.c_str()) <= 0) return "\r"; 
                                                         message = ""; redrawFooter = true; // we'll clear the message the next time screen redraws
                                                 }
 
                                 // b. restore cursor position - calculate screen coordinates from text coordinates
                                 {
                                         // ESC[line;columnH = move cursor to line;column
-                                        snprintf (s, s.max_size (), "\x1b[%i;%iH", textCursorY - textScrollY + 2, textCursorX - textScrollX + 6);
-                                        if (sendString (s) <= 0) return "\r"; // ESC[line;columnH = move cursor to line;column
+                                        snprintf (s.c_str(), s.max_size (), "\x1b[%i;%iH", textCursorY - textScrollY + 2, textCursorX - textScrollX + 6);
+                                        if (sendString (s.c_str()) <= 0) return "\r"; // ESC[line;columnH = move cursor to line;column
                                 }
                         
                                 // c. read and process incoming stream of characters
@@ -2736,8 +2746,8 @@ Edit/view: https://cascii.app/e83d5
                                 switch (c) {
                                 case 24:  // Ctrl-X
                                         if (dirty) {
-                                                Cstring<64> tmp = Cstring<64> ("\x1b[") + Cstring<64> (__clientWindowHeight__) + ";2H Save changes (y/n)? ";
-                                                if (sendString (tmp) <= 0) return "\r"; 
+                                                lstd::Cstring<64> tmp = lstd::Cstring<64> ("\x1b[") + lstd::Cstring<64> (__clientWindowHeight__) + ";2H Save changes (y/n)? ";
+                                                if (sendString (tmp.c_str()) <= 0) return "\r"; 
                                                 redrawFooter = true; // overwrite this question at next redraw
                                                 while (true) {                                                     
                                                         if (!(c = recvChar ())) return "\r";
@@ -2746,10 +2756,10 @@ Edit/view: https://cascii.app/e83d5
                                                 }
                                         } 
                                         {
-                                                // Cstring<64> tmp = Cstring<64> ("\x1b[") + Cstring<64> (__clientWindowHeight__) + ";2H Share and Enjoy ----\r\n";
+                                                // lstd::Cstring<64> tmp = lstd::Cstring<64> ("\x1b[") + lstd::Cstring<64> (__clientWindowHeight__) + ";2H Share and Enjoy ----\r\n";
                                                 // if (sendString (tmp) <= 0) return "";
                                         }
-                                        return Cstring<300> ("\x1b[") + Cstring<64> (__clientWindowHeight__) + ";2H";
+                                        return lstd::Cstring<300> ("\x1b[") + lstd::Cstring<64> (__clientWindowHeight__) + ";2H";
                                 case 19:  // Ctrl-S
                         saveChanges:
                                         // save changes to fp
@@ -2877,7 +2887,13 @@ Edit/view: https://cascii.app/e83d5
                                         break;
                                 case 13:// enter
                                         // split current line at cursor into textCursorY + 1 and textCursorY
-                                        if (lines.size () >= MAX_LINES || ESP.getFreeHeap () < LEAVE_FREE_HEAP || lines.insert (lines.begin () + textCursorY + 1, lines [textCursorY].substring (textCursorX))) {
+                                        #pragma GCC diagnostic push
+                                        #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+                                        if (lines.size () >= MAX_LINES
+                                        or ESP.getFreeHeap () < LEAVE_FREE_HEAP 
+                                        or (lines.insert (lines.begin () + textCursorY + 1, lines [textCursorY].substring (textCursorX)) == lines.end())
+                                        or lines.errorFlags()) {
                                                 message = " Out of memory or too many lines ";
                                         } else {
                                                 lines [textCursorY] = lines [textCursorY].substring (0, textCursorX);
@@ -2887,6 +2903,9 @@ Edit/view: https://cascii.app/e83d5
                                                 setIdleTimeout (0); // infinite
                                                 textCursorY++;
                                         }
+                                        
+                                        #pragma GCC diagnostic pop
+
                                         break;
                                 case 10:  // ignore
                                         break;
@@ -2929,22 +2948,22 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_CP_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__cp__ (char *srcFileName, char *dstFileName) { 
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__cp__ (char *srcFileName, char *dstFileName) { 
                         if (!__fileSystem__)                                                                            return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                                return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath1 = __fileSystem__->makeFullPath (srcFileName, __workingDirectory__);
+                        lstd::Cstring<255> fullPath1 = __fileSystem__->makeFullPath (srcFileName, __workingDirectory__.c_str());
                         if (fullPath1 == "")                                                                            return "Invalid source file name";
-                        if (!__fileSystem__->userHasRightToAccessFile (fullPath1, __homeDirectory__))                   return "Access to source file denyed";
-                        Cstring<255> fullPath2 = __fileSystem__->makeFullPath (dstFileName, __workingDirectory__);
+                        if (!__fileSystem__->userHasRightToAccessFile (fullPath1.c_str(), __homeDirectory__.c_str()))                   return "Access to source file denyed";
+                        lstd::Cstring<255> fullPath2 = __fileSystem__->makeFullPath (dstFileName, __workingDirectory__.c_str());
                         if (fullPath2 == "")                                                                            return "Invalid destination file name";
-                        if (!__fileSystem__->userHasRightToAccessFile (fullPath2, __homeDirectory__))                   return "Access destination file denyed";
+                        if (!__fileSystem__->userHasRightToAccessFile (fullPath2.c_str(), __homeDirectory__.c_str()))                   return "Access destination file denyed";
 
                         threadSafeFS::File f1 = __fileSystem__->open (fullPath1, FILE_READ);
-                        if (!f1)                                                                                        return Cstring<300> ("Can't read ") + fullPath1;
+                        if (!f1)                                                                                        return lstd::Cstring<300> ("Can't read ") + fullPath1;
                         if (f1.isDirectory ())                                                                          return "Can't copy directory";
                         threadSafeFS::File f2 = __fileSystem__->open (fullPath2, FILE_WRITE);
-                        if (!f2)                                                                                        return Cstring<300> ("Can't write ") + fullPath2;
-                        Cstring<300> retVal = "File copied";
+                        if (!f2)                                                                                        return lstd::Cstring<300> ("Can't write ") + fullPath2;
+                        lstd::Cstring<300> retVal = "File copied";
 
                         int bytesReadTotal = 0;
                         int bytesWrittenTotal = 0;
@@ -2958,7 +2977,7 @@ Edit/view: https://cascii.app/e83d5
                                 int bytesWrittenThisTime = f2.write ((uint8_t *) buff, bytesReadThisTime);
                                 bytesWrittenTotal += bytesWrittenThisTime;
 
-                                if (bytesWrittenThisTime != bytesReadThisTime) { retVal = Cstring<300> ("Can't write ") + fullPath2; break; }
+                                if (bytesWrittenThisTime != bytesReadThisTime) { retVal = lstd::Cstring<300> ("Can't write ") + fullPath2; break; }
                         } while (true);
                         free (buff);
                         return retVal;
@@ -2966,25 +2985,25 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_RM_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__rm__ (char *fileName) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__rm__ (char *fileName) {
                         if (!__fileSystem__)                                                                            return "Error, file system was not passed to the Telnet server constructor";
                         if (!__fileSystem__->mounted ())                                                                return "File system not mounted. You may have to format flash disk first";
-                        Cstring<255> fullPath = __fileSystem__->makeFullPath (fileName, __workingDirectory__);
-                        if (fullPath == "" || !__fileSystem__->isFile (fullPath))                                       return "Invalid file name";
-                        if (!__fileSystem__->userHasRightToAccessFile (fullPath, __homeDirectory__))                    return "Access denyed";
+                        lstd::Cstring<255> fullPath = __fileSystem__->makeFullPath (fileName, __workingDirectory__.c_str());
+                        if (fullPath == "" || !__fileSystem__->isFile (fullPath.c_str()))                                       return "Invalid file name";
+                        if (!__fileSystem__->userHasRightToAccessFile (fullPath.c_str(), __homeDirectory__.c_str()))                    return "Access denyed";
                         if (__fileSystem__->remove (fullPath))                                                          return fullPath + " deleted";
-                        else                                                                                            return Cstring<300> ("Can't delete ") + fullPath;
+                        else                                                                                            return lstd::Cstring<300> ("Can't delete ") + fullPath;
                 }
         #endif
 
         #if TELNET_LSOF_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__lsof__ () {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__lsof__ () {
                         xSemaphoreTake (getFsMutex (), portMAX_DELAY);
-                        Cstring<300> s;
+                        lstd::Cstring<300> s;
                         if (__fileSystem__->readOpenedFiles.size ()) {
                                 s = "Files opened for reading:\r\n   ";
                                 for (auto f: __fileSystem__->readOpenedFiles) {
-                                        if (sendString (s + f) <= 0) return "\r";
+                                        if (sendString ((s + f).c_str()) <= 0) return "\r";
                                         s = "\r\n   ";
                                 }
                                 s = "\r\n";
@@ -2992,7 +3011,7 @@ Edit/view: https://cascii.app/e83d5
                         if (__fileSystem__->writeOpenedFiles.size ()) {
                                 s += "Files opened for writing:\r\n   ";
                                 for (auto f: __fileSystem__->writeOpenedFiles) {
-                                        if (sendString (s + f) <= 0) return "\r";
+                                        if (sendString ((s + f).c_str()) <= 0) return "\r";
                                         s = "\r\n   ";
                                 }
                         }
@@ -3002,14 +3021,14 @@ Edit/view: https://cascii.app/e83d5
         #endif
 
         #if TELNET_DIGITAL_READ_COMMAND == 1
-                Cstring<300> telnetServer_t::telnetConnection_t::__digitalRead__ (bool follow, byte GPIOS [TELNET_SESSION_MAX_ARGC], byte count) {
+                lstd::Cstring<300> telnetServer_t::telnetConnection_t::__digitalRead__ (bool follow, byte GPIOS [TELNET_SESSION_MAX_ARGC], byte count) {
                         // digitalRead GPIOs without changing their mode
 
                         gpio_hal_context_t __gpio_hal__ = {
                                 .dev = GPIO_HAL_GET_HW (GPIO_PORT_0)
                         };        
 
-                        Cstring<300> buf; // more than enough for TELNET_SESSION_MAX_ARGC arguments
+                        lstd::Cstring<300> buf; // more than enough for TELNET_SESSION_MAX_ARGC arguments
                         for (byte i = 0; i < count; i++) {
                                 byte gpio = GPIOS [i];
                                 gpio_hal_input_enable (&__gpio_hal__, gpio);
@@ -3019,7 +3038,7 @@ Edit/view: https://cascii.app/e83d5
                         if (!follow)
                                 return buf;
 
-                        if (sendString (buf) <= 0) return "\r";
+                        if (sendString (buf.c_str()) <= 0) return "\r";
                         // -follow?
                         int d = 0;
                         while (true) {
@@ -3040,7 +3059,7 @@ Edit/view: https://cascii.app/e83d5
                                                 buf += (byte) gpio_hal_get_level (&__gpio_hal__, gpio);
                                                 buf += " ";
                                         } 
-                                        if (sendString (buf) <= 0) return "\r";
+                                        if (sendString (buf.c_str()) <= 0) return "\r";
                                 }
                         }
                         return "\r";

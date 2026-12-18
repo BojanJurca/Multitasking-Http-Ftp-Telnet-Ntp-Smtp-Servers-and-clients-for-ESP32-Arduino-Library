@@ -10,8 +10,8 @@
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -69,7 +69,7 @@ Edit/view: https://cascii.app/e83d5
   #include <gai_strerror.h>
   #include <string.h>
   #include <dmesg.hpp>
-  #include <ostream.hpp>
+  #include <ostream.h>
 
 
   // TUNING PARAMETER
@@ -111,24 +111,21 @@ Edit/view: https://cascii.app/e83d5
               if (!fileSystem.isFile ("/etc/ntp.conf")) {
                   if (!fileSystem.isDirectory ("/etc"))
                       fileSystem.mkdir ("/etc");
-                  cout << ( dmesgQueue << "[NTP] " "creating default /etc/ntp.conf" );
+                  lstd::cout << ( dmesgQueue << "[ntpClient.h," << __LINE__ << "] " "creating default /etc/ntp.conf" );
                   bool created = false;
                   threadSafeFS::File f = fileSystem.open ("/etc/ntp.conf", "w");
                   if (f) {
-                                    created = fprintf (f, "# configuration for NTP - reboot for changes to take effect\r\n\r\n"
-                                                          "server1 ");
-                      if (created)  created = fprintf (f, ntpServer0 ? ntpServer0 : "");
-                      if (created)  created = fprintf (f, "\r\n"
-                                                          "server2 ");
-                      if (created)  created = fprintf (f, ntpServer1 ? ntpServer1 : "");                                                          
-                      if (created)  created = fprintf (f, "\r\n"
-                                                          "server3 ");
-                      if (created)  created = fprintf (f, ntpServer2 ? ntpServer2 : "");  
-                      if (created)  created = fprintf (f, "\r\n");
-                      f.close ();
+                        created = fprintf (f, "# configuration for NTP - reboot for changes to take effect\r\n\r\n"
+                                "server1 %s\r\n"
+                                "server2 %s\r\n"
+                                "server3 %s\r\n",
+                                ntpServer0 ? ntpServer0 : "",
+                                ntpServer1 ? ntpServer1 : "",
+                                ntpServer2 ? ntpServer2 : "") > 0;
+                        f.close ();
                   }
                   if (!created)
-                      cout << ( dmesgQueue << "[NTP] " "default /etc/ntp.conf could not be created" );
+                      lstd::cout << ( dmesgQueue << "[ntpClient.h," << __LINE__ << "] " "default /etc/ntp.conf could not be created" );
               }
 
               // read /etc/ntp.conf file
@@ -141,7 +138,7 @@ Edit/view: https://cascii.app/e83d5
                   if ((p = strstr (buffer, "\nserver2"))) sscanf (p + 8, "%*[ =]%253[0-9A-Za-z.-]", __getNtpServer__ () [1]);
                   if ((p = strstr (buffer, "\nserver3"))) sscanf (p + 8, "%*[ =]%253[0-9A-Za-z.-]", __getNtpServer__ () [2]);
               } else {
-                  cout << ( dmesgQueue << "[NTP] " "error reading /etc/ntp.conf" );
+                  lstd::cout << ( dmesgQueue << "[ntpClient.h," << __LINE__ << "] " "error reading /etc/ntp.conf" );
               }
           }
       #endif

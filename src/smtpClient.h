@@ -5,13 +5,13 @@
     This file is part of Multitasking Esp32 HTTP FTP Telnet servers for Arduino project: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    Oct 10, 2026, Bojan Jurca
+    Nov 23, 2026, Bojan Jurca
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -63,9 +63,9 @@ Edit/view: https://cascii.app/e83d5
 
     #include <WiFi.h>
     #include <mbedtls/base64.h>
-    #include <Cstring.hpp>      // include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
+    #include <Cstring.h>      // include LightweightSTL library: https://github.com/BojanJurca/Lightweight-Standard-Template-Library-STL-for-Arduino
     #include <dmesg.hpp>
-    #include <ostream.hpp>  // use serial console if dmesg.hhp is not #included
+    #include <ostream.h>
     #include "tcpConnection.h"
 
 
@@ -85,12 +85,12 @@ Edit/view: https://cascii.app/e83d5
 
 
     // sends message, returns error or success text (from SMTP server)
-    Cstring<300> sendMail (const char *message, const char *subject, const char *to, const char *from, const char *password, const char *userName, int smtpPort, const char *smtpServer);
+    lstd::Cstring<300> sendMail (const char *message, const char *subject, const char *to, const char *from, const char *password, const char *userName, int smtpPort, const char *smtpServer);
 
 
     #ifdef __THREAD_SAFE_FS__
         // sends message, returns error or success text, fills empty parameters with the ones from configuration file /etc/mail/sendmail.cf
-        inline Cstring<300> sendMail (threadSafeFS::FS& fileSystem, const char *message = "", const char *subject = "", const char *to = "", const char *from = "", const char *password = "", const char *userName = "", int smtpPort = 0, const char *smtpServer = "") {
+        inline lstd::Cstring<300> sendMail (threadSafeFS::FS& fileSystem, const char *message = "", const char *subject = "", const char *to = "", const char *from = "", const char *password = "", const char *userName = "", int smtpPort = 0, const char *smtpServer = "") {
 
             // create directory structure and readme.txt file
             if (!fileSystem.isFile ("/etc/mail/sendmail.cf")) {

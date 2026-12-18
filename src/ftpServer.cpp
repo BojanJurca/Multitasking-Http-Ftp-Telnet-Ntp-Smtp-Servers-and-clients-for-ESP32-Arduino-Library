@@ -5,13 +5,13 @@
     This file is part of Multitasking Esp32 HTTP FTP Telnet servers for Arduino project: https://github.com/BojanJurca/Multitasking-Esp32-HTTP-FTP-Telnet-servers-for-Arduino
   
 
-    Oct 10, 2026, Bojan Jurca
+    Nov 26, 2026, Bojan Jurca
 
 
     Multitasking/thread-safe classes and functions: 
 
-        inherits from:  ─────────▶                                                                                          ┌───────────────────┐
-        uses:           •••••••••▶                                                                                           │ ntpClient_t       │
+        inheritance:  ─────────▶                                                                                            ┌───────────────────┐
+        composition:  •••••••••▶                                                                                            │ ntpClient_t       │
                                                                                                                              └───────────────────┘
                                                                                                                              ┌───────────────────┐
                                                                                         ••••••••••••••••••••••••••••••••••••▶│ httpsClient       │
@@ -61,7 +61,7 @@ Edit/view: https://cascii.app/e83d5
 #include <errno.h>
 #include <string.h>
 #include <dmesg.hpp>
-#include <ostream.hpp>
+#include <ostream.h>
 
 
 // static member initialization
@@ -71,8 +71,8 @@ UBaseType_t ftpServer_t::ftpControlConnection_t::__lastHighWaterMark__ = FTP_CON
 // ----- ftpControlConnection_t implementation -----
 
 ftpServer_t::ftpControlConnection_t::ftpControlConnection_t (threadSafeFS::FS& fileSystem,
-                                                             Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName,
-                                                             const Cstring<64>& password),
+                                                             lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName,
+                                                             const lstd::Cstring<64>& password),
                                                              int connectionSocket,
                                                              char *clientIP,
                                                              char *serverIP) : tcpConnection_t (connectionSocket, clientIP, serverIP),
@@ -97,7 +97,7 @@ void ftpServer_t::ftpControlConnection_t::__runConnectionTask__ () {
             case -1:
             case 0:                         return;
             case FTP_CMDLINE_BUFFER_SIZE:
-                                            cout << ( dmesgQueue << "[ftpCtrlConn] " << "buffer too small" );
+                                            lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " "buffer too small" );
                                             return;
             default:                        break;
         }
@@ -137,9 +137,9 @@ void ftpServer_t::ftpControlConnection_t::__runConnectionTask__ () {
 
         // 3. process the commandLine
         if (argc) {
-            Cstring<300> s = __internalCommandHandler__ (argc, argv);
+            lstd::Cstring<300> s = __internalCommandHandler__ (argc, argv);
             if (s != "") {
-                if (sendString (s) <= 0)
+                if (sendString (s.c_str()) <= 0)
                     goto endConnection;
             }
 
@@ -150,16 +150,16 @@ void ftpServer_t::ftpControlConnection_t::__runConnectionTask__ () {
         // check how much o stack did we use
         UBaseType_t highWaterMark = uxTaskGetStackHighWaterMark (NULL);
         if (__lastHighWaterMark__ > highWaterMark) {
-            cout << ( dmesgQueue << "[ftpCtrlConn] " << "new FTP connection stack high water mark reached: " << highWaterMark << " bytes not used" );
+            lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " "new FTP connection stack high water mark reached: " << highWaterMark << " B not used" );
             __lastHighWaterMark__ = highWaterMark;
         }
     }
 
 endConnection:
-    cout << ( dmesgQueue << "[ftpCtrlConn] " << __userName__ << " logged out" );
+    lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " << __userName__ << " logged out" );
 }
 
-Cstring<300> ftpServer_t::ftpControlConnection_t::__internalCommandHandler__ (int argc, char *argv []) {
+lstd::Cstring<300> ftpServer_t::ftpControlConnection_t::__internalCommandHandler__ (int argc, char *argv []) {
     #define ftpArgv0Is(X) (argc > 0 && !strcmp(argv[0], X))
     #define ftpArgv1Is(X) (argc > 1 && !strcmp(argv[1], X))
     #define ftpArgv2Is(X) (argc > 2 && !strcmp(argv[2], X))
@@ -221,15 +221,15 @@ Cstring<300> ftpServer_t::ftpControlConnection_t::__internalCommandHandler__ (in
 
     else if (ftpArgv0Is ("STOR"))                                               return __STOR__ (argv [1]);
 
-    return Cstring<300> ("502 command ") + argv [0] + " not implemented\r\n";
+    return lstd::Cstring<300> ("502 command ") + argv [0] + " not implemented\r\n";
 }
 
-Cstring<300> ftpServer_t::ftpControlConnection_t::__USER__ (char *userName) {
+lstd::Cstring<300> ftpServer_t::ftpControlConnection_t::__USER__ (char *userName) {
     __userName__ = userName;
     return "331 enter password\r\n";
 }
 
-Cstring<300> ftpServer_t::ftpControlConnection_t::__PASS__ (char *password) {
+lstd::Cstring<300> ftpServer_t::ftpControlConnection_t::__PASS__ (char *password) {
     if (__getUserHomeDirectory__)
         __homeDirectory__ = __getUserHomeDirectory__ (__userName__, password);
     else
@@ -241,46 +241,46 @@ Cstring<300> ftpServer_t::ftpControlConnection_t::__PASS__ (char *password) {
     if (__homeDirectory__ != "") {
         __workingDirectory__ = __homeDirectory__;
 
-        Cstring<255> s = __homeDirectory__;
+        lstd::Cstring<255> s = __homeDirectory__;
         if (s [s.length () - 1] == '/') s [s.length () - 1] = 0;
         if (!s [0]) s = "/";
 
-        cout << ( dmesgQueue << "[ftpCtrlConn] " << __userName__ << " logged in" );
-        return Cstring<300> ("230 logged on, your home directory is \"") + s + "\"\r\n";
+        lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " << __userName__ << " logged in" );
+        return lstd::Cstring<300> ("230 logged on, your home directory is \"") + s + "\"\r\n";
     } else {
-        cout << ( dmesgQueue << "[ftpCtrlConn] " "login denyed for " << __userName__ );
+        lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " "login denyed for " << __userName__ );
         delay (100);
         return "530 login denyed\r\n";
     }
 }
 
-Cstring<300> ftpServer_t::ftpControlConnection_t::__CWD__ (char *directoryName) {
+lstd::Cstring<300> ftpServer_t::ftpControlConnection_t::__CWD__ (char *directoryName) {
     if (__homeDirectory__ == "")                                                        return "530 not logged in\r\n";
     if (!__fileSystem__.mounted ())                                                     return "421 file system not mounted\r\n";
-    Cstring<255> fullPath = __fileSystem__.makeFullPath (directoryName, __workingDirectory__);
+    lstd::Cstring<255> fullPath = __fileSystem__.makeFullPath (directoryName, __workingDirectory__.c_str());
     if (!__fileSystem__.isDirectory (fullPath))                                         return "501 invalid directory name\r\n"; // isDirectory is always true on SPIFFS
     if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__))    return "550 access denyed\r\n";
 
     __workingDirectory__ = fullPath;
-    return Cstring<300> ("250 your working directory is ") + fullPath + "\r\n";
+    return lstd::Cstring<300> ("250 your working directory is ") + fullPath + "\r\n";
 }
 
-Cstring<300> ftpServer_t::ftpControlConnection_t::__XPWD__ () {
+lstd::Cstring<300> ftpServer_t::ftpControlConnection_t::__XPWD__ () {
     if (__homeDirectory__ == "")                                                        return "530 not logged in\r\n";
     if (!__fileSystem__.mounted ())                                                     return "421 file system not mounted\r\n";
-    Cstring<255> fullPath = __workingDirectory__;
+    lstd::Cstring<255> fullPath = __workingDirectory__;
     if (fullPath [fullPath.length () - 1] == '/')
         fullPath [fullPath.length () - 1] = 0;
     if (!fullPath [0])
         fullPath = "/";
 
-    return Cstring<300> ("257 \"") + fullPath + "\"\r\n";
+    return lstd::Cstring<300> ("257 \"") + fullPath + "\"\r\n";
 }
 
 const char *ftpServer_t::ftpControlConnection_t::__XMKD__ (char *directoryName) {
     if (__homeDirectory__ == "")                                                        return "530 not logged in\r\n";
     if (!__fileSystem__.mounted ())                                                     return "421 file system not mounted\r\n";
-    Cstring<255> fullPath = __fileSystem__.makeFullPath (directoryName, __workingDirectory__);
+    lstd::Cstring<255> fullPath = __fileSystem__.makeFullPath (directoryName, __workingDirectory__.c_str());
     if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__))    return "550 access denyed\r\n";
     if (!__fileSystem__.mkdir (fullPath))                                               return "550 could not create directory\r\n";
 
@@ -290,7 +290,7 @@ const char *ftpServer_t::ftpControlConnection_t::__XMKD__ (char *directoryName) 
 const char *ftpServer_t::ftpControlConnection_t::__XRMD__ (char *fileOrDirName) {
     if (__homeDirectory__ == "")                                                        return "530 not logged in\r\n";
     if (!__fileSystem__.mounted ())                                                     return "421 file system not mounted\r\n";
-    Cstring<255> fullPath = __fileSystem__.makeFullPath (fileOrDirName, __workingDirectory__);
+    lstd::Cstring<255> fullPath = __fileSystem__.makeFullPath (fileOrDirName, __workingDirectory__.c_str());
     if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__))    return "550 access denyed\r\n";
     if (__fileSystem__.isFile (fullPath)) {
         if (__fileSystem__.remove (fullPath))                                           return "250 file deleted\r\n";
@@ -303,11 +303,11 @@ const char *ftpServer_t::ftpControlConnection_t::__XRMD__ (char *fileOrDirName) 
     }
 }
 
-Cstring<300> ftpServer_t::ftpControlConnection_t::__SIZE__ (char *fileName) {
+lstd::Cstring<300> ftpServer_t::ftpControlConnection_t::__SIZE__ (char *fileName) {
     if (__homeDirectory__ == "")                                                        return "530 not logged in\r\n";
     if (!__fileSystem__.mounted ())                                                     return "421 file system not mounted\r\n";
-    Cstring<255> fullPath = __fileSystem__.makeFullPath (fileName, __workingDirectory__);
-    if (!__fileSystem__.userHasRightToAccessFile (fullPath, __homeDirectory__))         return "550 access denyed\r\n";
+    lstd::Cstring<255> fullPath = __fileSystem__.makeFullPath (fileName, __workingDirectory__.c_str());
+    if (!__fileSystem__.userHasRightToAccessFile (fullPath.c_str(), __homeDirectory__.c_str()))         return "550 access denyed\r\n";
 
     unsigned long fSize = 0;
     threadSafeFS::File f = __fileSystem__.open (fullPath, FILE_READ);
@@ -316,7 +316,7 @@ Cstring<300> ftpServer_t::ftpControlConnection_t::__SIZE__ (char *fileName) {
         f.close ();
     }
 
-    return Cstring<300> ("213 ") + Cstring<300> (fSize) + "\r\n";
+    return lstd::Cstring<300> ("213 ") + lstd::Cstring<300> (fSize) + "\r\n";
 }
 
 void ftpServer_t::ftpControlConnection_t::__closeDataConnection__ () {
@@ -382,7 +382,7 @@ const char *ftpServer_t::ftpControlConnection_t::__PASV__ () {
 
     int ip1, ip2, ip3, ip4, p1, p2; // get FTP server IP and next free port
     if (4 != sscanf (getServerIP (), "%i.%i.%i.%i", &ip1, &ip2, &ip3, &ip4)) {
-        cout << ( dmesgQueue << "[ftpCtrlConn] can't parse server IP: " << getServerIP () );
+        lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " "can't parse server IP: " << getServerIP () );
         return "425 can't open passive data connection\r\n";
     }
 
@@ -395,9 +395,9 @@ const char *ftpServer_t::ftpControlConnection_t::__PASV__ () {
     tcpServer_t passiveDataServer (pasiveDataPort, NULL, false);
     if (passiveDataServer) { // if the server is running
         // notify FTP client about data connection IP and port
-        Cstring<300> s;
-        sprintf (s, "227 entering passive mode (%i,%i,%i,%i,%i,%i)\r\n", ip1, ip2, ip3, ip4, p1, p2);
-        if (sendString (s) <= 0)
+        lstd::Cstring<300> s;
+        sprintf (s.c_str(), "227 entering passive mode (%i,%i,%i,%i,%i,%i)\r\n", ip1, ip2, ip3, ip4, p1, p2);
+        if (sendString (s.c_str()) <= 0)
             return "";
 
         // wait for data connection
@@ -411,11 +411,10 @@ const char *ftpServer_t::ftpControlConnection_t::__PASV__ () {
         if (__dataConnection__) {
             __dataConnection__->setIdleTimeout (FTP_DATA_CONNECTION_TIME_OUT);
             return "";
-        } else {
-            delete __dataConnection__;
-            __dataConnection__ = NULL;
-            return "425 can't open passive data connection\r\n";
         }
+
+        delete __dataConnection__;
+        __dataConnection__ = NULL;
     }
     return "425 can't open passive data connection\r\n";
 }
@@ -433,9 +432,9 @@ const char *ftpServer_t::ftpControlConnection_t::__EPSV__ () {
     tcpServer_t passiveDataServer (pasiveDataPort, NULL, false);
     if (passiveDataServer) { // if the server is running
         // notify FTP client about data connection IP and port
-        Cstring<300> s;
-        sprintf (s, "229 entering passive mode (|||%i|)\r\n", pasiveDataPort);
-        if (sendString (s) <= 0)
+        lstd::Cstring<300> s;
+        sprintf (s.c_str(), "229 entering passive mode (|||%i|)\r\n", pasiveDataPort);
+        if (sendString (s.c_str()) <= 0)
             return "";
 
         // wait for data connection
@@ -447,13 +446,12 @@ const char *ftpServer_t::ftpControlConnection_t::__EPSV__ () {
         }
 
         if (__dataConnection__) {
-            delete __dataConnection__;
-            __dataConnection__ = NULL;
-            return "425 can't set passive data connection timeout\r\n";
-        }
+            __dataConnection__->setIdleTimeout (FTP_DATA_CONNECTION_TIME_OUT);
+            return "";
+        } 
 
-        __dataConnection__->setIdleTimeout (FTP_DATA_CONNECTION_TIME_OUT);
-        return "";
+        delete __dataConnection__;
+        __dataConnection__ = NULL;
     }
     return "425 can't open passive data connection\r\n";
 }
@@ -467,7 +465,7 @@ const char *ftpServer_t::ftpControlConnection_t::__NLST__ (char *directoryName) 
         if (!__fileSystem__.mounted ()) {
             retVal = "421 file system not mounted\r\n";
         } else {
-            Cstring<255> fullPath = __fileSystem__.makeFullPath (directoryName, __workingDirectory__);
+            lstd::Cstring<255> fullPath = __fileSystem__.makeFullPath (directoryName, __workingDirectory__.c_str());
             if (fullPath == "" /* || !__fileSystem__.isDirectory (fullPath) */ ) { // isDirectory is always true on SPIFFS
                 retVal = "501 invalid directory name\r\n";
             } else {
@@ -479,7 +477,7 @@ const char *ftpServer_t::ftpControlConnection_t::__NLST__ (char *directoryName) 
                         threadSafeFS::File d = __fileSystem__.open (fullPath);
                         if (d) {
                             for (threadSafeFS::File f = d.openNextFile (); f; f = d.openNextFile ()) {
-                                Cstring<255> fullFileName = fullPath;
+                                lstd::Cstring<255> fullFileName = fullPath;
                                 if (fullFileName [fullFileName.length () - 1] != '/')
                                     fullFileName += '/';
                                 fullFileName += f.name ();
@@ -492,11 +490,11 @@ const char *ftpServer_t::ftpControlConnection_t::__NLST__ (char *directoryName) 
                         }
                         */
                         for (auto f : __fileSystem__.open (fullPath)) {
-                            Cstring<255> fullFileName = fullPath;
+                            lstd::Cstring<255> fullFileName = fullPath;
                             if (fullFileName [fullFileName.length () - 1] != '/')
                                 fullFileName += '/';
                             fullFileName += f.name ();
-                            if (__dataConnection__->sendString (__fileSystem__.fileInformation (fullFileName) + "\r\n") <= 0) {
+                            if (__dataConnection__->sendString ((__fileSystem__.fileInformation (fullFileName.c_str()) + "\r\n").c_str()) <= 0) {
                                 retVal = "426 data transfer error\r\n";
                                 break;
                             }
@@ -519,14 +517,14 @@ const char *ftpServer_t::ftpControlConnection_t::__RNFR__ (char *fileOrDirName) 
     __rnfrIs__ = ' ';
     if (__homeDirectory__ == "")                                                            return "530 not logged in\r\n";
     if (!__fileSystem__.mounted ())                                                         return "421 file system not mounted\r\n";
-    Cstring<255> fullPath =
-        __fileSystem__.makeFullPath (fileOrDirName, __workingDirectory__);
+    lstd::Cstring<255> fullPath =
+        __fileSystem__.makeFullPath (fileOrDirName, __workingDirectory__.c_str());
     if (fullPath == "")                                                                     return "501 invalid file or directory name\r\n";
     if (__fileSystem__.isDirectory (fullPath)) {
-        if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__))    return "550 access denyed\r\n";
+        if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__.c_str()))    return "550 access denyed\r\n";
         __rnfrIs__ = 'd';
     } else if (__fileSystem__.isFile (fullPath)) {
-        if (!__fileSystem__.userHasRightToAccessFile (fullPath, __homeDirectory__))
+        if (!__fileSystem__.userHasRightToAccessFile (fullPath.c_str(), __homeDirectory__.c_str()))
             return "550 access denyed\r\n";
         __rnfrIs__ = 'f';
     } else {
@@ -540,12 +538,12 @@ const char *ftpServer_t::ftpControlConnection_t::__RNFR__ (char *fileOrDirName) 
 const char *ftpServer_t::ftpControlConnection_t::__RNTO__ (char *fileOrDirName) {
     if (__homeDirectory__ == "")                                                        return "530 not logged in\r\n";
     if (!__fileSystem__.mounted ())                                                     return "421 file system not mounted\r\n";
-    Cstring<255> fullPath = __fileSystem__.makeFullPath (fileOrDirName, __workingDirectory__);
+    lstd::Cstring<255> fullPath = __fileSystem__.makeFullPath (fileOrDirName, __workingDirectory__.c_str());
     if (fullPath == "")                                                                 return "501 invalid file or directory name\r\n";
     if (__rnfrIs__ == 'd') {
-        if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__)) return "550 access denyed\r\n";
+        if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__.c_str())) return "550 access denyed\r\n";
     } else if (__rnfrIs__ == 'f') {
-        if (!__fileSystem__.userHasRightToAccessFile (fullPath, __homeDirectory__))     return "550 access denyed\r\n";
+        if (!__fileSystem__.userHasRightToAccessFile (fullPath.c_str(), __homeDirectory__.c_str()))     return "550 access denyed\r\n";
     } else {
         return "501 invalid file or directory name\r\n";
     }
@@ -563,11 +561,11 @@ const char *ftpServer_t::ftpControlConnection_t::__RETR__ (char *fileName) {
         if (!__fileSystem__.mounted ()) {
             retVal = "421 file system not mounted\r\n";
         } else {
-            Cstring<255> fullPath = __fileSystem__.makeFullPath (fileName, __workingDirectory__);
+            lstd::Cstring<255> fullPath = __fileSystem__.makeFullPath (fileName, __workingDirectory__.c_str());
             if (fullPath == "" /* || __fileSystem__.isDirectory (fullPath) */) { // isDirectory is always true on SPIFFS
                 retVal = "501 invalid file name\r\n";
             } else {
-                if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__)) {
+                if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__.c_str())) {
                     retVal = "550 access denyed\r\n";
                 } else {
                     if (sendString ("150 starting data transfer\r\n") > 0) {
@@ -615,11 +613,11 @@ const char *ftpServer_t::ftpControlConnection_t::__STOR__ (char *fileName) {
         if (!__fileSystem__.mounted ()) {
             retVal = "421 file system not mounted\r\n";
         } else {
-            Cstring<255> fullPath = __fileSystem__.makeFullPath (fileName, __workingDirectory__);
+            lstd::Cstring<255> fullPath = __fileSystem__.makeFullPath (fileName, __workingDirectory__.c_str());
             if (fullPath == "" /* || __fileSystem__.isDirectory (fullPath) */ ) { // isDirectory is always true on SPIFFS
                 retVal = "501 invalid file name\r\n";
             } else {
-                if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__)) {
+                if (!__fileSystem__.userHasRightToAccessDirectory (fullPath, __homeDirectory__.c_str())) {
                     retVal = "550 access denyed\r\n";
                 } else {
                     if (sendString ("150 starting data transfer\r\n") > 0) {
@@ -664,7 +662,7 @@ const char *ftpServer_t::ftpControlConnection_t::__STOR__ (char *fileName) {
 // ----- ftpServer_t implementation -----
 
 ftpServer_t::ftpServer_t (threadSafeFS::FS& fileSystem,
-                          Cstring<255> (*getUserHomeDirectory) (const Cstring<64>& userName, const Cstring<64>& password),
+                          lstd::Cstring<255> (*getUserHomeDirectory) (const lstd::Cstring<64>& userName, const lstd::Cstring<64>& password),
                           int serverPort,
                           bool (*firewallCallback) (char *clientIP, char *serverIP),
                           bool runListenerInItsOwnTask) : tcpServer_t (serverPort, firewallCallback, runListenerInItsOwnTask),
@@ -682,13 +680,19 @@ tcpConnection_t *ftpServer_t::__createConnectionInstance__ (int connectionSocket
                                                                                     serverIP);
 
     if (!connection) {
-        cout << ( dmesgQueue << "[ftpServer] " << "can't create connection instance, out of memory" );
+        lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " "can't create connection instance, out of memory" );
         char s [128];
         sprintf (s, ftpServiceUnavailableReply, esp_get_free_heap_size (), heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL));
         xSemaphoreTake (getLwIpMutex (), portMAX_DELAY);
         send (connectionSocket, s, strlen (s), 0);
         close (connectionSocket);
         xSemaphoreGive (getLwIpMutex ());
+        return NULL;
+    }
+
+    if (connection->errNo ()) {
+        lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " "can't create connection instance, " << connection->errText () );
+        delete connection;
         return NULL;
     }
 
@@ -710,7 +714,7 @@ tcpConnection_t *ftpServer_t::__createConnectionInstance__ (int connectionSocket
                                                             delete ths;
                                                             vTaskDelete (NULL);
                                                         }, "ftpCtrlConn", FTP_CONTROL_CONNECTION_STACK_SIZE, connection, tskNORMAL_PRIORITY, NULL)) {
-        cout << ( dmesgQueue << "[ftpServer] " << "can't create connection task, out of memory" );
+        lstd::cout << ( dmesgQueue << "[ftpServer.cpp," << __LINE__ << "] " "can't create connection task, running tasks: " << uxTaskGetNumberOfTasks () << ", max free block: " << heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL) );        
         char s [128];
         sprintf (s, ftpServiceUnavailableReply, esp_get_free_heap_size (), heap_caps_get_largest_free_block (MALLOC_CAP_INTERNAL));
         connection->sendString (s);

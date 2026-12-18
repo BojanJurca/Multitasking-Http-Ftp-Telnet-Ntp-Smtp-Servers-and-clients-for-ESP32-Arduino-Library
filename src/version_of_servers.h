@@ -1,1 +1,1 @@
-#define VERSION_OF_SERVERS "Multitasking network suite 1.0.7 (rel)" // development / release
+#define VERSION_OF_SERVERS "Multitasking network suite 2.0.0 (dev)" // development / release
